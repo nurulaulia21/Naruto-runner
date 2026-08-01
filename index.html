@@ -36,6 +36,7 @@
 </head>
 <body class="h-full w-full relative bg-slate-900 text-white overflow-hidden">
 
+    <!-- 3D Canvas Container -->
     <div id="canvas-container" class="absolute inset-0 z-0"></div>
 
     <div id="hud-overlay" class="absolute inset-0 z-10 pointer-events-none p-4 flex flex-col justify-between">
@@ -80,6 +81,7 @@
         </div>
     </div>
 
+    <!-- Start Screen Overlay -->
     <div id="screen-start" class="absolute inset-0 z-20 flex flex-col items-center justify-between p-6 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
         <div class="my-auto max-w-md w-full text-center flex flex-col items-center gap-5">
             <div>
@@ -96,7 +98,7 @@
                 <div class="flex justify-between"><span>Lompat:</span> <span class="font-mono text-cyan-300">↑ / W / Space</span></div>
                 <div class="flex justify-between"><span>Berguling / Slide:</span> <span class="font-mono text-cyan-300">↓ / S</span></div>
                 <div class="flex justify-between"><span>Aktifkan Hoverboard:</span> <span class="font-mono text-cyan-300">Tekan Spasi 2x</span></div>
-                <div class="flex justify-between text-amber-300 font-semibold border-t border-slate-800/80 pt-1 mt-1"><span>🚛 Tip Truk Pasir:</span> <span>Naik tumpukan pasir untuk bisa melompati atap Bus!</span></div>
+                <div class="flex justify-between text-amber-300 font-semibold border-t border-slate-800/80 pt-1 mt-1"><span>🚘 Lalu Lintas Aman:</span> <span>Mobil melaju tidak akan menabrak mobil parkir!</span></div>
             </div>
 
             <!-- AI Hokage Blessing Card -->
@@ -124,6 +126,7 @@
         </div>
     </div>
 
+    <!-- Game Over Screen -->
     <div id="screen-gameover" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center p-4 md:p-6 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
         <div class="bg-slate-900 border-2 border-red-500/40 p-6 md:p-8 rounded-3xl max-w-md w-full text-center shadow-2xl flex flex-col items-center gap-4 my-auto">
             <div>
@@ -182,6 +185,7 @@
         </div>
     </div>
 
+    <!-- AI Poster Art Modal -->
     <div id="modal-ai-art" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
         <div class="bg-slate-900 border-2 border-amber-500/50 p-5 rounded-3xl max-w-sm w-full text-center shadow-2xl flex flex-col items-center gap-4">
             <div class="flex justify-between items-center w-full border-b border-slate-800 pb-2">
@@ -303,7 +307,7 @@
         let obstacles = [];
         let collectibles = [];
         let sceneryObjects = [];
-        let lastHitObstacleName = "Mobil Supercar";
+        let lastHitObstacleName = "Mobil Supercar Melaju";
 
         // Gemini API Key
         const apiKey = "";
@@ -775,20 +779,18 @@ Berikan respons JSON terstruktur dengan format:
         const legGeo = new THREE.BoxGeometry(0.22, 0.7, 0.22);
         const legMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
 
-        // Left Leg Group Pivot
         const leftLegGroup = new THREE.Group();
-        leftLegGroup.position.set(-0.2, 0.65, 0); // Hip joint pivot
+        leftLegGroup.position.set(-0.2, 0.65, 0);
         const leftLegMesh = new THREE.Mesh(legGeo, legMat);
-        leftLegMesh.position.y = -0.35; // offset center
+        leftLegMesh.position.y = -0.35;
         leftLegMesh.castShadow = true;
         leftLegGroup.add(leftLegMesh);
         playerGroup.add(leftLegGroup);
 
-        // Right Leg Group Pivot
         const rightLegGroup = new THREE.Group();
-        rightLegGroup.position.set(0.2, 0.65, 0); // Hip joint pivot
+        rightLegGroup.position.set(0.2, 0.65, 0);
         const rightLegMesh = new THREE.Mesh(legGeo, legMat);
-        rightLegMesh.position.y = -0.35; // offset center
+        rightLegMesh.position.y = -0.35;
         rightLegMesh.castShadow = true;
         rightLegGroup.add(rightLegMesh);
         playerGroup.add(rightLegGroup);
@@ -801,7 +803,7 @@ Berikan respons JSON terstruktur dengan format:
         hoverboardMesh.visible = false;
         playerGroup.add(hoverboardMesh);
 
-        // 3D Glowing Magnet Aura Effect Ring around Naruto
+        // 3D Glowing Magnet Aura
         const auraGeo = new THREE.TorusGeometry(1.6, 0.08, 12, 32);
         const auraMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, wireframe: true, transparent: true, opacity: 0.8 });
         const magnetAura = new THREE.Mesh(auraGeo, auraMat);
@@ -863,11 +865,12 @@ Berikan respons JSON terstruktur dengan format:
             splitter.position.set(0, 0.22, -2.0);
             carGroup.add(splitter);
 
+            // Glowing Headlights
             for (let side of [-0.75, 0.75]) {
-                const hlGeo = new THREE.BoxGeometry(0.35, 0.12, 0.1);
+                const hlGeo = new THREE.BoxGeometry(0.38, 0.16, 0.12);
                 const hlMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
                 const hl = new THREE.Mesh(hlGeo, hlMat);
-                hl.position.set(side, 0.55, -2.0);
+                hl.position.set(side, 0.55, -2.02);
                 hl.rotation.y = side < 0 ? 0.2 : -0.2;
                 carGroup.add(hl);
 
@@ -908,90 +911,8 @@ Berikan respons JSON terstruktur dengan format:
         function create3DBusMesh(busColor) {
             const busGroup = new THREE.Group();
 
-            const bodyGeo = new THREE.BoxGeometry(2.35, 2.05, 6.8);
-            const bodyMat = new THREE.MeshStandardMaterial({ color: busColor, roughness: 0.3, metalness: 0.2 });
-            const body = new THREE.Mesh(bodyGeo, bodyMat);
-            body.position.y = 1.35;
-            body.castShadow = true;
-            body.receiveShadow = true;
-            busGroup.add(body);
-
-            const noseGeo = new THREE.BoxGeometry(2.22, 1.15, 0.65);
-            const noseMat = new THREE.MeshStandardMaterial({ color: busColor, roughness: 0.3 });
-            const nose = new THREE.Mesh(noseGeo, noseMat);
-            nose.position.set(0, 0.9, -3.5);
-            busGroup.add(nose);
-
-            const grilleGeo = new THREE.BoxGeometry(1.65, 0.48, 0.1);
-            const grilleMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
-            const grille = new THREE.Mesh(grilleGeo, grilleMat);
-            grille.position.set(0, 0.7, -3.81);
-            busGroup.add(grille);
-
-            const windGeo = new THREE.BoxGeometry(2.15, 0.82, 0.1);
-            const windMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
-            const wind = new THREE.Mesh(windGeo, windMat);
-            wind.position.set(0, 1.72, -3.41);
-            busGroup.add(wind);
-
-            for (let zOff of [-1.6, 0.4, 2.1]) {
-                const hatchGeo = new THREE.BoxGeometry(1.45, 0.16, 0.9);
-                const hatchMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-                const hatch = new THREE.Mesh(hatchGeo, hatchMat);
-                hatch.position.set(0, 2.42, zOff);
-                busGroup.add(hatch);
-            }
-
-            for (let side of [-1.18, 1.18]) {
-                const winStripGeo = new THREE.BoxGeometry(0.02, 0.78, 5.2);
-                const winStripMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
-                const winStrip = new THREE.Mesh(winStripGeo, winStripMat);
-                winStrip.position.set(side, 1.76, -0.2);
-                busGroup.add(winStrip);
-            }
-
-            for (let side of [-0.85, 0.85]) {
-                const hlGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.1, 16);
-                const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-                const hl = new THREE.Mesh(hlGeo, hlMat);
-                hl.rotation.x = Math.PI / 2;
-                hl.position.set(side, 0.82, -3.81);
-                busGroup.add(hl);
-            }
-
-            const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 18);
-            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
-            const rimGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.3, 12);
-            const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 });
-
-            const wheelPositions = [
-                [-1.12, 0.42, 2.2], [1.12, 0.42, 2.2],
-                [-1.12, 0.42, -0.4], [1.12, 0.42, -0.4],
-                [-1.12, 0.42, -2.2], [1.12, 0.42, -2.2]
-            ];
-
-            wheelPositions.forEach(pos => {
-                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-                wheel.rotation.z = Math.PI / 2;
-                wheel.position.set(...pos);
-                wheel.castShadow = true;
-
-                const rim = new THREE.Mesh(rimGeo, rimMat);
-                rim.rotation.z = Math.PI / 2;
-                rim.position.set(...pos);
-
-                busGroup.add(wheel);
-                busGroup.add(rim);
-            });
-
-            return busGroup;
-        }
-
-        function create3DBusMesh(busColor) {
-            const busGroup = new THREE.Group();
-
-            // Main Toy Bus Body (Ditinggikan dari 2.05 menjadi 3.2 agar proporsional sebagai bus besar)
-            const bodyGeo = new THREE.BoxGeometry(2.4, 3.2, 7.2);
+            // Extended Toy Bus Body (Length increased to 10.0)
+            const bodyGeo = new THREE.BoxGeometry(2.4, 3.2, 10.0);
             const bodyMat = new THREE.MeshStandardMaterial({ color: busColor, roughness: 0.3, metalness: 0.2 });
             const body = new THREE.Mesh(bodyGeo, bodyMat);
             body.position.y = 2.0;
@@ -999,29 +920,25 @@ Berikan respons JSON terstruktur dengan format:
             body.receiveShadow = true;
             busGroup.add(body);
 
-            // Front Nose & Grille Box
             const noseGeo = new THREE.BoxGeometry(2.28, 1.8, 0.7);
             const noseMat = new THREE.MeshStandardMaterial({ color: busColor, roughness: 0.3 });
             const nose = new THREE.Mesh(noseGeo, noseMat);
-            nose.position.set(0, 1.3, -3.7);
+            nose.position.set(0, 1.3, -5.1);
             busGroup.add(nose);
 
-            // Front Radiator Grille
             const grilleGeo = new THREE.BoxGeometry(1.7, 0.6, 0.1);
             const grilleMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
             const grille = new THREE.Mesh(grilleGeo, grilleMat);
-            grille.position.set(0, 0.8, -4.01);
+            grille.position.set(0, 0.8, -5.41);
             busGroup.add(grille);
 
-            // Front Glass Windshield
             const windGeo = new THREE.BoxGeometry(2.2, 1.3, 0.1);
             const windMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
             const wind = new THREE.Mesh(windGeo, windMat);
-            wind.position.set(0, 2.5, -3.61);
+            wind.position.set(0, 2.5, -5.01);
             busGroup.add(wind);
 
-            // Roof Air Conditioning & Vent Hatches
-            for (let zOff of [-1.8, 0.4, 2.3]) {
+            for (let zOff of [-3.2, -1.0, 1.2, 3.4]) {
                 const hatchGeo = new THREE.BoxGeometry(1.5, 0.2, 1.0);
                 const hatchMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
                 const hatch = new THREE.Mesh(hatchGeo, hatchMat);
@@ -1029,42 +946,40 @@ Berikan respons JSON terstruktur dengan format:
                 busGroup.add(hatch);
             }
 
-            // Side Windows Tint & Frame Structure
             for (let side of [-1.21, 1.21]) {
-                const winStripGeo = new THREE.BoxGeometry(0.02, 1.3, 5.4);
+                const winStripGeo = new THREE.BoxGeometry(0.02, 1.3, 8.2);
                 const winStripMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
                 const winStrip = new THREE.Mesh(winStripGeo, winStripMat);
-                winStrip.position.set(side, 2.5, -0.2);
+                winStrip.position.set(side, 2.5, -0.3);
                 busGroup.add(winStrip);
             }
 
-            // Headlights
             for (let side of [-0.85, 0.85]) {
                 const hlGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.1, 16);
                 const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
                 const hl = new THREE.Mesh(hlGeo, hlMat);
                 hl.rotation.x = Math.PI / 2;
-                hl.position.set(side, 0.95, -4.01);
+                hl.position.set(side, 0.95, -5.41);
                 busGroup.add(hl);
             }
 
-            // Side Lower Bumper Molding
-            const sideBumperGeo = new THREE.BoxGeometry(2.45, 0.2, 7.1);
+            const sideBumperGeo = new THREE.BoxGeometry(2.45, 0.2, 9.9);
             const sideBumperMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
             const sideBumper = new THREE.Mesh(sideBumperGeo, sideBumperMat);
             sideBumper.position.y = 0.45;
             busGroup.add(sideBumper);
 
-            // Wheels
             const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 18);
             const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
             const rimGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.3, 12);
             const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 });
 
+            // 8 Wheels for extended bus body
             const wheelPositions = [
-                [-1.12, 0.42, 2.4], [1.12, 0.42, 2.4],
-                [-1.12, 0.42, -0.4], [1.12, 0.42, -0.4],
-                [-1.12, 0.42, -2.4], [1.12, 0.42, -2.4]
+                [-1.12, 0.42, 3.6],  [1.12, 0.42, 3.6],
+                [-1.12, 0.42, 1.2],  [1.12, 0.42, 1.2],
+                [-1.12, 0.42, -1.2], [1.12, 0.42, -1.2],
+                [-1.12, 0.42, -3.6], [1.12, 0.42, -3.6]
             ];
 
             wheelPositions.forEach(pos => {
@@ -1087,15 +1002,15 @@ Berikan respons JSON terstruktur dengan format:
         function create3DSandTruckMesh(truckColor) {
             const truckGroup = new THREE.Group();
 
-            // 1. Heavy Chassis Frame & Axles
-            const chassisGeo = new THREE.BoxGeometry(1.8, 0.4, 6.8);
+            // Heavy Chassis Frame
+            const chassisGeo = new THREE.BoxGeometry(1.8, 0.4, 6.2);
             const chassisMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8, metalness: 0.7 });
             const chassis = new THREE.Mesh(chassisGeo, chassisMat);
-            chassis.position.set(0, 0.45, -0.2);
+            chassis.position.set(0, 0.45, -0.4);
             truckGroup.add(chassis);
 
-            // 2. Yellow Isuzu/Fuso Style Dump Truck Cab
-            const cabColor = 0xd97706; // Vibrant Yellow/Orange as seen in reference photo
+            // Cab
+            const cabColor = 0xd97706;
             const cabGeo = new THREE.BoxGeometry(2.35, 1.85, 2.0);
             const cabMat = new THREE.MeshStandardMaterial({ color: cabColor, roughness: 0.35, metalness: 0.2 });
             const cab = new THREE.Mesh(cabGeo, cabMat);
@@ -1104,7 +1019,6 @@ Berikan respons JSON terstruktur dengan format:
             cab.receiveShadow = true;
             truckGroup.add(cab);
 
-            // Bumper & Front Grille
             const bumperGeo = new THREE.BoxGeometry(2.45, 0.45, 0.25);
             const bumperMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
             const bumper = new THREE.Mesh(bumperGeo, bumperMat);
@@ -1117,7 +1031,6 @@ Berikan respons JSON terstruktur dengan format:
             grille.position.set(0, 1.0, -3.51);
             truckGroup.add(grille);
 
-            // Front Windshield & Side Windows
             const windGeo = new THREE.BoxGeometry(2.1, 0.8, 0.1);
             const windMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
             const wind = new THREE.Mesh(windGeo, windMat);
@@ -1131,7 +1044,6 @@ Berikan respons JSON terstruktur dengan format:
                 truckGroup.add(sideWin);
             }
 
-            // Headlights
             for (let side of [-0.85, 0.85]) {
                 const hlGeo = new THREE.BoxGeometry(0.35, 0.22, 0.1);
                 const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
@@ -1140,7 +1052,6 @@ Berikan respons JSON terstruktur dengan format:
                 truckGroup.add(hl);
             }
 
-            // Side Mirrors
             for (let side of [-1.25, 1.25]) {
                 const armGeo = new THREE.BoxGeometry(0.22, 0.06, 0.06);
                 const armMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
@@ -1154,33 +1065,30 @@ Berikan respons JSON terstruktur dengan format:
                 truckGroup.add(mirror);
             }
 
-            // 3. Tilted Hydraulic Dump Bed Pivot Group (Tilted up as in photo)
+            // Tilted Hydraulic Dump Bed
             const bedGroup = new THREE.Group();
-            bedGroup.position.set(0, 0.85, 0.2); // Pivot point near rear axle
-            bedGroup.rotation.x = -0.38; // Tilted angle lifting up!
+            bedGroup.position.set(0, 0.85, 1.2);
+            bedGroup.rotation.x = 0.38;
 
-            // Metallic Dump Bed Frame (Matching yellow/brown weathered dump bed in photo)
             const bedWallMat = new THREE.MeshStandardMaterial({ color: 0xc27803, roughness: 0.5, metalness: 0.4 });
-            const bedFloorGeo = new THREE.BoxGeometry(2.35, 0.2, 4.4);
+            const bedFloorGeo = new THREE.BoxGeometry(2.35, 0.2, 4.2);
             const bedFloor = new THREE.Mesh(bedFloorGeo, bedWallMat);
-            bedFloor.position.set(0, 0.1, 0);
+            bedFloor.position.set(0, 0.1, -2.1);
             bedGroup.add(bedFloor);
 
-            // Front Guard Wall behind Cab
             const frontWallGeo = new THREE.BoxGeometry(2.35, 1.4, 0.15);
             const frontWall = new THREE.Mesh(frontWallGeo, bedWallMat);
-            frontWall.position.set(0, 0.8, -2.12);
+            frontWall.position.set(0, 0.8, -4.18);
             bedGroup.add(frontWall);
 
-            // Side Walls with Vertical Strengthening Ribs
             for (let side of [-1.12, 1.12]) {
-                const sideWallGeo = new THREE.BoxGeometry(0.12, 1.35, 4.4);
+                const sideWallGeo = new THREE.BoxGeometry(0.12, 1.35, 4.2);
                 const sideWall = new THREE.Mesh(sideWallGeo, bedWallMat);
-                sideWall.position.set(side, 0.77, 0);
+                sideWall.position.set(side, 0.77, -2.1);
                 sideWall.castShadow = true;
                 bedGroup.add(sideWall);
 
-                for (let zRib = -1.6; zRib <= 1.8; zRib += 0.85) {
+                for (let zRib = -3.8; zRib <= -0.4; zRib += 0.85) {
                     const ribGeo = new THREE.BoxGeometry(0.1, 1.25, 0.14);
                     const rib = new THREE.Mesh(ribGeo, bedWallMat);
                     rib.position.set(side * 1.05, 0.77, zRib);
@@ -1188,74 +1096,70 @@ Berikan respons JSON terstruktur dengan format:
                 }
             }
 
-            // Open Rear Tailgate swung wide open
-            const gateGeo = new THREE.BoxGeometry(2.25, 0.75, 0.1);
-            const gate = new THREE.Mesh(gateGeo, bedWallMat);
-            gate.position.set(0, 1.1, 2.25);
-            gate.rotation.x = -0.8;
-            bedGroup.add(gate);
-
-            // 4. Hydraulic Lift Pistons under the Tilted Bed
-            const hydraulicGroup = new THREE.Group();
-            const cylinderGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.2, 16);
-            const pistonGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.2, 16);
+            // Hydraulic Lift Pistons
+            const cylinderGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.3, 16);
+            const pistonGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.3, 16);
             const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.1 });
             const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8 });
 
             const cylinder = new THREE.Mesh(cylinderGeo, darkMat);
-            cylinder.rotation.x = 0.5;
-            cylinder.position.set(0, 0.8, -0.6);
+            cylinder.rotation.x = -0.52;
+            cylinder.position.set(0, 0.8, -1.2);
             truckGroup.add(cylinder);
 
             const piston = new THREE.Mesh(pistonGeo, chromeMat);
-            piston.rotation.x = 0.5;
-            piston.position.set(0, 1.3, -0.3);
+            piston.rotation.x = -0.52;
+            piston.position.set(0, 1.4, -1.6);
             truckGroup.add(piston);
 
             truckGroup.add(bedGroup);
 
-            // 5. Realistic Sand Flow & Pouring Ramp (As shown in the reference photo)
+            // Continuous Sand Stream
             const sandMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.95 });
 
-            // Piled Sand inside Tilted Dump Bed
-            const bedSandGeo = new THREE.BoxGeometry(2.1, 0.9, 4.2);
-            const bedSand = new THREE.Mesh(bedSandGeo, sandMat);
-            bedSand.position.set(0, 0.6, 0);
-            bedGroup.add(bedSand);
+            const sandShape = new THREE.Shape();
+            sandShape.moveTo(-2.2, 1.0);
+            sandShape.lineTo(-2.2, 2.4);
+            sandShape.lineTo(-0.5, 1.8);
+            sandShape.lineTo(1.5, 1.0);
+            sandShape.lineTo(5.8, 0.08);
+            sandShape.lineTo(6.2, 0.00);
+            sandShape.lineTo(1.5, 0.25);
+            sandShape.closePath();
 
-            // Continuous Sand Pouring Cascade (Sliding out from tilted bed to ground)
-            const sandFlowGeo = new THREE.BoxGeometry(2.18, 0.5, 4.6);
-            const sandFlow = new THREE.Mesh(sandFlowGeo, sandMat);
-            sandFlow.position.set(0, 1.15, 3.2);
-            sandFlow.rotation.x = -0.42;
-            sandFlow.castShadow = true;
-            truckGroup.add(sandFlow);
+            const extrudeSettings = {
+                steps: 1,
+                depth: 2.25,
+                bevelEnabled: true,
+                bevelThickness: 0.1,
+                bevelSize: 0.1,
+                bevelSegments: 4
+            };
 
-            // Big Spilled Sand Base Mound on Ground
-            const baseSandGeo = new THREE.ConeGeometry(2.0, 1.1, 16);
-            const baseSand = new THREE.Mesh(baseSandGeo, sandMat);
-            baseSand.scale.set(1.1, 0.6, 2.2);
-            baseSand.position.set(0, 0.32, 5.2);
-            baseSand.castShadow = true;
-            truckGroup.add(baseSand);
+            const sandGeo = new THREE.ExtrudeGeometry(sandShape, extrudeSettings);
+            const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+            sandMesh.rotation.y = -Math.PI / 2;
+            sandMesh.position.set(1.12, 0, 0);
+            sandMesh.castShadow = true;
+            sandMesh.receiveShadow = true;
+            truckGroup.add(sandMesh);
 
-            // Trailing Smooth Sand Ramp Surface
-            const rampGeo = new THREE.BoxGeometry(2.2, 0.35, 3.2);
-            const rampMesh = new THREE.Mesh(rampGeo, sandMat);
-            rampMesh.position.set(0, 0.55, 4.8);
-            rampMesh.rotation.x = -0.36;
-            truckGroup.add(rampMesh);
+            const spillBaseGeo = new THREE.ConeGeometry(1.3, 0.4, 16);
+            const spillBase = new THREE.Mesh(spillBaseGeo, sandMat);
+            spillBase.scale.set(1.1, 1, 2.2);
+            spillBase.position.set(0, 0.2, 5.8);
+            truckGroup.add(spillBase);
 
-            // 6. Wheels (Dual Rear Axles for Heavy Dump Truck)
+            // Heavy Wheels
             const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.32, 18);
             const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
             const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.34, 12);
             const rimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 });
 
             const wheelPositions = [
-                [-1.12, 0.46, -2.4], [1.12, 0.46, -2.4], // Front
-                [-1.12, 0.46, 0.4],  [1.12, 0.46, 0.4],  // Mid Dual
-                [-1.12, 0.46, 1.9],  [1.12, 0.46, 1.9]   // Rear Dual
+                [-1.12, 0.46, -2.4], [1.12, 0.46, -2.4],
+                [-1.12, 0.46, 0.2],  [1.12, 0.46, 0.2],
+                [-1.12, 0.46, 1.7],  [1.12, 0.46, 1.7]
             ];
 
             wheelPositions.forEach(pos => {
@@ -1278,7 +1182,6 @@ Berikan respons JSON terstruktur dengan format:
         function create3DMagnetMesh() {
             const magnetGroup = new THREE.Group();
 
-            // U-Shaped Horseshoe Magnet
             const arcGeo = new THREE.TorusGeometry(0.35, 0.12, 12, 24, Math.PI);
             const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.7, roughness: 0.3 });
             const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
@@ -1287,7 +1190,6 @@ Berikan respons JSON terstruktur dengan format:
             arcMesh.rotation.z = Math.PI;
             magnetGroup.add(arcMesh);
 
-            // Silver Tips
             for (let side of [-0.35, 0.35]) {
                 const tipGeo = new THREE.BoxGeometry(0.24, 0.28, 0.24);
                 const tip = new THREE.Mesh(tipGeo, silverMat);
@@ -1299,9 +1201,38 @@ Berikan respons JSON terstruktur dengan format:
         }
 
         function spawnObstacle(zPos) {
-            const lane = Math.floor(Math.random() * 3);
-            const x = LANES[lane];
+            let lane = Math.floor(Math.random() * 3);
             const type = Math.floor(Math.random() * 4);
+
+            // Determine if the obstacle will be a moving car/bus
+            const isVehicleType = (type >= 2);
+            const willBeMoving = isVehicleType && Math.random() < 0.65;
+
+            // SMART LANE SELECTION for moving vehicles:
+            // Pick a lane that has the longest clear distance ahead (z > zPos) to ensure no parked/stationary cars are hit
+            if (willBeMoving) {
+                let bestLane = lane;
+                let maxClearDistance = -1;
+
+                for (let l = 0; l < 3; l++) {
+                    let closestObstacleAheadZ = 999;
+                    for (let obs of obstacles) {
+                        if (obs.userData.lane === l && obs.position.z > zPos) {
+                            if (obs.position.z < closestObstacleAheadZ) {
+                                closestObstacleAheadZ = obs.position.z;
+                            }
+                        }
+                    }
+                    const clearDist = closestObstacleAheadZ - zPos;
+                    if (clearDist > maxClearDistance) {
+                        maxClearDistance = clearDist;
+                        bestLane = l;
+                    }
+                }
+                lane = bestLane;
+            }
+
+            const x = LANES[lane];
 
             if (type === 0) {
                 // Low Road Barrier
@@ -1320,13 +1251,13 @@ Berikan respons JSON terstruktur dengan format:
                 group.add(stripe);
 
                 group.position.set(x, 0, zPos);
-                group.userData = { type: 'barrier_low', lane: lane, name: 'Barikade Rendah' };
+                group.userData = { type: 'barrier_low', lane: lane, name: 'Barikade Rendah', extraSpeed: 0, isMoving: false };
                 scene.add(group);
                 obstacles.push(group);
                 spawnCoins(zPos);
             } 
             else if (type === 1) {
-                // Overhead Highway Signboard (Extra Tall Blue Barrier)
+                // Overhead Highway Signboard
                 const group = new THREE.Group();
                 const topGeo = new THREE.BoxGeometry(2.4, 3.2, 0.3);
                 const mat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
@@ -1344,7 +1275,7 @@ Berikan respons JSON terstruktur dengan format:
                 group.add(post2);
 
                 group.position.set(x, 0, zPos);
-                group.userData = { type: 'barrier_high', lane: lane, name: 'Papan Petunjuk Jalan Tinggi' };
+                group.userData = { type: 'barrier_high', lane: lane, name: 'Papan Petunjuk Jalan Tinggi', extraSpeed: 0, isMoving: false };
                 scene.add(group);
                 obstacles.push(group);
                 spawnCoins(zPos);
@@ -1358,48 +1289,67 @@ Berikan respons JSON terstruktur dengan format:
                     const busColor = busColors[Math.floor(Math.random() * busColors.length)];
                     const busMesh = create3DBusMesh(busColor);
                     busMesh.position.set(x, 0, zPos);
-                    busMesh.userData = { type: 'train', lane: lane, name: 'Bus Kota Tayo' };
+                    
+                    if (willBeMoving) {
+                        busMesh.rotation.y = Math.PI; // Face player directly
+                    }
+                    busMesh.userData = { 
+                        type: 'train', 
+                        lane: lane, 
+                        name: willBeMoving ? 'Bus Kota Melaju dari Depan' : 'Bus Kota Tayo Parkir',
+                        extraSpeed: willBeMoving ? 0.12 : 0,
+                        isMoving: willBeMoving
+                    };
                     scene.add(busMesh);
                     obstacles.push(busMesh);
                     spawnCoins(zPos);
-                } else if (vehicleType < 0.70) {
-                    // Sand Truck with Ramp
+                } else if (vehicleType < 0.65) {
+                    // Sand Truck with Ramp + Following Bus Train
                     const truckColors = [0x3b82f6, 0xd97706, 0x059669, 0xdc2626];
                     const busColors = [0x06b6d4, 0x16a34a, 0xeab308, 0xd97706, 0x3b82f6];
                     const truckColor = truckColors[Math.floor(Math.random() * truckColors.length)];
                     
                     const sandTruckMesh = create3DSandTruckMesh(truckColor);
                     sandTruckMesh.position.set(x, 0, zPos);
-                    sandTruckMesh.userData = { type: 'sand_truck', lane: lane, name: 'Truk Pengangkut Pasir' };
+                    sandTruckMesh.userData = { type: 'sand_truck', lane: lane, name: 'Truk Pengangkut Pasir', extraSpeed: 0, isMoving: false };
                     scene.add(sandTruckMesh);
                     obstacles.push(sandTruckMesh);
 
-                    // Spawn Bus 1 directly behind the sand truck for seamless jumping!
+                    // Bus 1 behind sand truck
                     const busColor1 = busColors[Math.floor(Math.random() * busColors.length)];
                     const busMesh1 = create3DBusMesh(busColor1);
-                    busMesh1.position.set(x, 0, zPos - 14);
-                    busMesh1.userData = { type: 'train', lane: lane, name: 'Bus Kota Tayo' };
+                    busMesh1.position.set(x, 0, zPos - 17);
+                    busMesh1.userData = { type: 'train', lane: lane, name: 'Bus Kota Tayo', extraSpeed: 0, isMoving: false };
                     scene.add(busMesh1);
                     obstacles.push(busMesh1);
 
-                    // Spawn Bus 2 behind Bus 1 for a continuous roof highway!
+                    // Bus 2 behind Bus 1
                     const busColor2 = busColors[Math.floor(Math.random() * busColors.length)];
                     const busMesh2 = create3DBusMesh(busColor2);
-                    busMesh2.position.set(x, 0, zPos - 28);
-                    busMesh2.userData = { type: 'train', lane: lane, name: 'Bus Kota Tayo' };
+                    busMesh2.position.set(x, 0, zPos - 34);
+                    busMesh2.userData = { type: 'train', lane: lane, name: 'Bus Kota Tayo', extraSpeed: 0, isMoving: false };
                     scene.add(busMesh2);
                     obstacles.push(busMesh2);
 
-                    // Spawn coins on top of the buses for reward
-                    spawnRoofCoins(x, zPos - 14);
-                    spawnRoofCoins(x, zPos - 28);
+                    spawnRoofCoins(x, zPos - 17);
+                    spawnRoofCoins(x, zPos - 34);
                 } else {
                     // Supercar
                     const carColors = [0xfacc15, 0xef4444, 0x2563eb, 0x22c55e, 0xa855f7];
                     const carColor = carColors[Math.floor(Math.random() * carColors.length)];
                     const carMesh = create3DCarMesh(carColor);
                     carMesh.position.set(x, 0, zPos);
-                    carMesh.userData = { type: 'barrier_low', lane: lane, name: 'Mobil Supercar' };
+                    
+                    if (willBeMoving) {
+                        carMesh.rotation.y = Math.PI; // Face player
+                    }
+                    carMesh.userData = { 
+                        type: 'barrier_low', 
+                        lane: lane, 
+                        name: willBeMoving ? 'Mobil Supercar Melaju dari Depan' : 'Mobil Supercar Parkir',
+                        extraSpeed: willBeMoving ? 0.18 : 0,
+                        isMoving: willBeMoving
+                    };
                     scene.add(carMesh);
                     obstacles.push(carMesh);
                     spawnCoins(zPos);
@@ -1423,7 +1373,7 @@ Berikan respons JSON terstruktur dengan format:
         function spawnCoins(zPos) {
             const lane = Math.floor(Math.random() * 3);
             const count = 3 + Math.floor(Math.random() * 4);
-            const isPowerup = Math.random() < 0.2; // 20% chance magnet spawn
+            const isPowerup = Math.random() < 0.2;
 
             if (isPowerup) {
                 const magnetMesh = create3DMagnetMesh();
@@ -1538,32 +1488,30 @@ Berikan respons JSON terstruktur dengan format:
                 // Smooth Lateral Movement
                 playerGroup.position.x += (targetX - playerGroup.position.x) * 0.22;
 
-                // Detect Ground Y level (Check if standing / landing on top of a bus or running up a sand truck ramp)
+                // Detect Ground Y level
                 let currentGroundY = 0;
                 for (let obs of obstacles) {
                     if (obs.userData.lane === currentLane) {
                         const relZ = playerGroup.position.z - obs.position.z;
 
                         if (obs.userData.type === 'train') {
-                            const inBusZRange = Math.abs(relZ) < 3.6;
+                            const inBusZRange = Math.abs(relZ) < 5.0;
                             if (inBusZRange && playerY >= 2.8) {
-                                currentGroundY = 3.25; // Atap bus yang lebih tinggi
+                                currentGroundY = 3.25;
                                 break;
                             }
                         } else if (obs.userData.type === 'sand_truck') {
-                            // Sand Ramp zone trailing behind truck (relZ from +2.5 to +6.0)
-                            if (relZ >= 2.5 && relZ <= 6.0) {
-                                const rampProgress = (6.0 - relZ) / 3.5; // 0 at base (z=6.0), 1 at bed top (z=2.5)
-                                const rampY = rampProgress * 1.8;
+                            if (relZ >= 1.5 && relZ <= 6.2) {
+                                const rampProgress = (6.2 - relZ) / 4.7;
+                                const rampY = 0.08 + rampProgress * 1.32;
                                 if (playerY >= rampY - 0.4) {
                                     currentGroundY = rampY;
                                     break;
                                 }
                             } 
-                            // On top of sand bed or cab (relZ from -4.2 to +2.5)
-                            else if (relZ >= -4.2 && relZ < 2.5) {
-                                if (playerY >= 1.4) {
-                                    currentGroundY = 1.8; // Sand truck bed top height
+                            else if (relZ >= -2.5 && relZ < 1.5) {
+                                if (playerY >= 1.0) {
+                                    currentGroundY = 1.75;
                                     break;
                                 }
                             }
@@ -1571,7 +1519,6 @@ Berikan respons JSON terstruktur dengan format:
                     }
                 }
 
-                // If player steps/runs off the back of a bus or truck, start falling
                 if (!isJumping && playerY > currentGroundY) {
                     isJumping = true;
                     jumpVel = 0;
@@ -1598,25 +1545,21 @@ Berikan respons JSON terstruktur dengan format:
                     }
                 }
 
-                // Leg Running Animations (Without screen vibration)
+                // Leg Running Animations
                 const legPhase = Date.now() * 0.022;
                 if (isJumping) {
-                    // Bend legs during jump
                     leftLegGroup.rotation.x = -0.6;
                     rightLegGroup.rotation.x = 0.4;
                     playerGroup.position.y = playerY;
                 } else if (isRolling) {
-                    // Tuck legs during roll
                     leftLegGroup.rotation.x = -1.2;
                     rightLegGroup.rotation.x = -1.2;
                     playerGroup.position.y = playerY;
                 } else {
-                    // Leg stride rotation
                     const stride = Math.sin(legPhase) * 0.75;
                     leftLegGroup.rotation.x = stride;
                     rightLegGroup.rotation.x = -stride;
 
-                    // Keep Y steady to prevent screen/camera vibration
                     playerGroup.position.y = playerY;
                     head.position.y = 1.65 + Math.sin(legPhase * 2) * 0.03;
                 }
@@ -1626,7 +1569,7 @@ Berikan respons JSON terstruktur dengan format:
                 leftArm.rotation.x = 1.3 + armVibe;
                 rightArm.rotation.x = 1.3 - armVibe;
 
-                // Magnet Aura & Powerup Duration Handler
+                // Magnet Aura & Powerup Duration
                 if (hasMagnet) {
                     magnetTimeLeft--;
                     magnetAura.visible = true;
@@ -1645,31 +1588,58 @@ Berikan respons JSON terstruktur dengan format:
                     magnetAura.visible = false;
                 }
 
-                // Move & Manage Obstacles
                 for (let i = obstacles.length - 1; i >= 0; i--) {
                     const obs = obstacles[i];
-                    obs.position.z += gameSpeed;
+                    let obsSpeed = gameSpeed + (obs.userData.extraSpeed || 0);
 
-                    // Collision Check
-                    if (Math.abs(obs.position.z - playerGroup.position.z) < 1.2 && obs.userData.lane === currentLane) {
+                    // RUNTIME COLLISION AVOIDANCE:
+                    // If this is a moving vehicle, check if there is another vehicle/obstacle in front of it in the same lane
+                    if (obs.userData.isMoving) {
+                        for (let j = 0; j < obstacles.length; j++) {
+                            const other = obstacles[j];
+                            if (other !== obs && other.userData.lane === obs.userData.lane) {
+                                const distAhead = other.position.z - obs.position.z;
+                                // If an obstacle exists directly in front of this moving car within 7.5 units
+                                if (distAhead > 0 && distAhead < 7.5) {
+                                    const frontSpeed = gameSpeed + (other.userData.extraSpeed || 0);
+                                    // Slow down to match the speed of the car/obstacle in front!
+                                    if (obsSpeed > frontSpeed) {
+                                        obsSpeed = frontSpeed;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    obs.position.z += obsSpeed;
+
+                    // Animate spinning wheels for moving oncoming vehicles
+                    if (obs.userData.isMoving && obsSpeed > gameSpeed) {
+                        obs.traverse(child => {
+                            if (child.isMesh && child.geometry instanceof THREE.CylinderGeometry) {
+                                child.rotation.x += 0.3;
+                            }
+                        });
+                    }
+
+                    // Collision Check with Naruto
+                    if (Math.abs(obs.position.z - playerGroup.position.z) < 1.3 && obs.userData.lane === currentLane) {
                         let hit = false;
                         const type = obs.userData.type;
 
                         if (type === 'barrier_low' && playerY < 0.8) hit = true;
                         else if (type === 'barrier_high') {
-                            // Tidak bisa dilompati dari atas! Hanya bisa dilewati jika berguling (roll) dekat tanah
                             if (!isRolling || playerY > 0.8) hit = true;
                         }
                         else if (type === 'train' && playerY < 3.0) hit = true;
                         else if (type === 'sand_truck') {
-                            // If player is on the sand ramp or running on top of the truck, safe!
                             if (playerY < currentGroundY - 0.2) {
                                 hit = true;
                             }
                         }
 
                         if (hit) {
-                            lastHitObstacleName = obs.userData.name || "Mobil Supercar";
+                            lastHitObstacleName = obs.userData.name || "Mobil Supercar Melaju";
                             if (hasHoverboard) {
                                 hasHoverboard = false;
                                 hoverboardMesh.visible = false;
@@ -1699,7 +1669,6 @@ Berikan respons JSON terstruktur dengan format:
                     item.position.z += gameSpeed;
                     item.rotation.y += 0.05;
 
-                    // 3D Magnet Attraction Physics (pulls X, Y, Z directly toward Naruto)
                     if (hasMagnet && item.userData.type === 'coin') {
                         const targetPos = playerGroup.position;
                         const dx = targetPos.x - item.position.x;
@@ -1714,7 +1683,6 @@ Berikan respons JSON terstruktur dengan format:
                         }
                     }
 
-                    // Collection Check
                     if (item.position.distanceTo(playerGroup.position) < 1.3) {
                         if (item.userData.type === 'coin') {
                             coins++;
