@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full w-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Subway Surfers - Naruto Highway Run</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        body {
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-pulse-fast {
+            animation: pulse-fast 0.8s infinite ease-in-out;
+        }
+        .ai-glow-border {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+        }
+        .magnet-glow {
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.8);
+        }
+    </style>
+</head>
+<body class="h-full w-full relative bg-slate-900 text-white overflow-hidden">
+
+    <!-- 3D Canvas Container -->
+    <div id="canvas-container" class="absolute inset-0 z-0"></div>
+
+    <div id="hud-overlay" class="absolute inset-0 z-10 pointer-events-none p-4 flex flex-col justify-between">
+        <!-- Top Stats Bar -->
+        <div class="flex justify-between items-start w-full">
+            <div class="flex flex-col gap-1">
+                <div class="bg-slate-900/80 backdrop-blur border border-amber-500/40 rounded-2xl px-4 py-2 flex items-center gap-3 shadow-lg">
+                    <span class="text-xl">🏃</span>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Skor</div>
+                        <div id="hud-score" class="text-2xl font-black text-white font-mono leading-none">0</div>
+                    </div>
+                </div>
+                <div class="text-[11px] text-amber-300/80 font-bold px-2">
+                    Tertinggi: <span id="hud-highscore" class="font-mono">0</span>
+                </div>
+            </div>
+
+            <!-- Coins Badge -->
+            <div class="bg-slate-900/80 backdrop-blur border border-amber-500/40 rounded-2xl px-4 py-2 flex items-center gap-3 shadow-lg">
+                <span class="text-xl">🪙</span>
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Koin</div>
+                    <div id="hud-coins" class="text-2xl font-black text-amber-300 font-mono leading-none">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Power-up Active Badges -->
+        <div class="flex flex-col gap-2 items-center mb-16">
+            <div id="badge-hoverboard" class="hidden bg-cyan-600/90 text-white text-xs font-bold px-3 py-1.5 rounded-full border border-cyan-300 shadow-lg flex items-center gap-2 animate-bounce">
+                <span>🛹 HOVERBOARD SHIELD AKTIF</span>
+            </div>
+            <div id="badge-magnet" class="hidden bg-purple-900/90 text-purple-200 text-xs font-bold px-3 py-1.5 rounded-2xl border border-purple-400 magnet-glow flex flex-col items-center gap-1">
+                <div class="flex items-center gap-1.5">
+                    <span>🧲 MAGNET KOIN AKTIF</span>
+                </div>
+                <div class="w-full bg-purple-950 h-1.5 rounded-full overflow-hidden border border-purple-400/40">
+                    <div id="magnet-timer-bar" class="bg-gradient-to-r from-purple-400 to-pink-400 h-full w-full transition-all duration-75"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="screen-start" class="absolute inset-0 z-20 flex flex-col items-center justify-between p-6 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+        <div class="my-auto max-w-md w-full text-center flex flex-col items-center gap-5">
+            <div>
+                <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-500 to-amber-300 tracking-wider drop-shadow-md">
+                    NARUTO RUNNER
+                </h1>
+                <p class="text-amber-200/80 text-sm font-semibold tracking-wide mt-1">3D Supercar & Bus Highway Rush</p>
+            </div>
+
+            <!-- Controls Info -->
+            <div class="w-full bg-slate-900/80 rounded-2xl p-4 border border-slate-700/60 text-xs text-slate-300 space-y-2 text-left">
+                <div class="font-bold text-amber-400 mb-1 border-b border-slate-800 pb-1">KONTROL GAME:</div>
+                <div class="flex justify-between"><span>Geser Kiri / Kanan:</span> <span class="font-mono text-cyan-300">← → / A D</span></div>
+                <div class="flex justify-between"><span>Lompat:</span> <span class="font-mono text-cyan-300">↑ / W / Space</span></div>
+                <div class="flex justify-between"><span>Berguling / Slide:</span> <span class="font-mono text-cyan-300">↓ / S</span></div>
+                <div class="flex justify-between"><span>Aktifkan Hoverboard:</span> <span class="font-mono text-cyan-300">Tekan Spasi 2x</span></div>
+                <div class="flex justify-between text-amber-300 font-semibold border-t border-slate-800/80 pt-1 mt-1"><span>🚘 Lalu Lintas Aman:</span> <span>Mobil melaju tidak akan menabrak mobil parkir!</span></div>
+            </div>
+
+            <!-- AI Hokage Blessing Card -->
+            <div class="w-full bg-amber-950/40 border border-amber-500/40 rounded-2xl p-3 text-left flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                        <span class="text-base">📜</span> WEJANGAN HOKAGE AI
+                    </span>
+                    <button id="btn-ai-blessing" class="text-[10px] bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 px-2 py-1 rounded-lg border border-amber-400/40 font-bold transition">
+                        ✨ Minta Wejangan
+                    </button>
+                </div>
+                <p id="ai-blessing-text" class="text-xs text-slate-300 italic">
+                    "Tekan tombol untuk meminta wejangan Ninja dari Hokage sebelum berlari di jalan raya!"
+                </p>
+            </div>
+
+            <button id="btn-start" class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-95 text-white font-extrabold text-xl rounded-2xl shadow-lg shadow-emerald-600/30 transition duration-200 animate-pulse-fast border-t border-emerald-300">
+                MULAI BERMAIN 🚀
+            </button>
+        </div>
+
+        <div class="mb-2 text-xs text-slate-500 font-medium">
+            Gunakan Keyboard atau Swipe Layar untuk Bermain
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="screen-gameover" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center p-4 md:p-6 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+        <div class="bg-slate-900 border-2 border-red-500/40 p-6 md:p-8 rounded-3xl max-w-md w-full text-center shadow-2xl flex flex-col items-center gap-4 my-auto">
+            <div>
+                <h2 class="text-4xl font-black text-red-500 tracking-wider mb-1">GAME OVER!</h2>
+                <p class="text-slate-400 text-sm">Kamu menabrak rintangan!</p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 gap-3 w-full">
+                <div class="bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+                    <div class="text-[10px] text-slate-400 font-bold uppercase">Skor Kamu</div>
+                    <div id="final-score" class="text-2xl font-black text-cyan-400">0</div>
+                </div>
+                <div class="bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+                    <div class="text-[10px] text-slate-400 font-bold uppercase">Koin Didapat</div>
+                    <div id="final-coins" class="text-2xl font-black text-amber-400">0</div>
+                </div>
+            </div>
+
+            <div id="highscore-banner" class="w-full bg-amber-500/10 border border-amber-500/30 py-2 rounded-xl text-amber-400 font-bold text-sm hidden">
+                🎉 SKOR TERTINGGI BARU! 🎉
+            </div>
+
+            <div class="w-full bg-slate-950/80 border border-amber-500/40 rounded-2xl p-4 text-left flex flex-col gap-2.5 ai-glow-border">
+                <div class="flex items-center justify-between border-b border-amber-500/20 pb-2">
+                    <span class="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
+                        <span>🥷</span> EVALUASI HOKAGE AI
+                    </span>
+                    <span id="ai-ninja-rank" class="bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">
+                        Menganalisis...
+                    </span>
+                </div>
+
+                <p id="ai-evaluation-text" class="text-xs text-slate-300 italic leading-relaxed">
+                    Sedang meminta analisis performa ninjamu dari Gemini AI...
+                </p>
+
+                <div class="grid grid-cols-2 gap-2 mt-1 pt-2 border-t border-slate-800">
+                    <button id="btn-ai-tts" disabled class="py-2 px-3 bg-indigo-600/80 hover:bg-indigo-500 active:scale-95 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 disabled:opacity-50">
+                        <span>🔊</span> <span id="tts-btn-text">Suara Hokage</span>
+                    </button>
+                    <button id="btn-ai-art" class="py-2 px-3 bg-amber-600/80 hover:bg-amber-500 active:scale-95 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+                        <span>🎨</span> <span>Poster AI</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5 w-full">
+                <button id="btn-restart" class="w-full py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 active:scale-95 text-white font-extrabold text-lg rounded-2xl shadow-lg shadow-cyan-500/30 transition duration-200 border-t border-cyan-300 flex items-center justify-center gap-2">
+                    <span>MAIN LAGI</span> 🔄
+                </button>
+                <button id="btn-home" class="w-full py-3 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-extrabold text-sm rounded-2xl border border-slate-600 transition duration-200 flex items-center justify-center gap-2 shadow-md">
+                    <span>MENU UTAMA (HOME)</span> 🏠
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Poster Art Modal -->
+    <div id="modal-ai-art" class="hidden absolute inset-0 z-40 flex flex-col items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+        <div class="bg-slate-900 border-2 border-amber-500/50 p-5 rounded-3xl max-w-sm w-full text-center shadow-2xl flex flex-col items-center gap-4">
+            <div class="flex justify-between items-center w-full border-b border-slate-800 pb-2">
+                <h3 class="text-lg font-black text-amber-400">📜 POSTER NINJA AI</h3>
+                <button id="btn-close-art" class="text-slate-400 hover:text-white font-bold text-xl px-2">✕</button>
+            </div>
+
+            <div id="art-container" class="w-full h-64 bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center relative">
+                <div id="art-loading" class="flex flex-col items-center gap-2 text-slate-400 p-4">
+                    <div class="w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+                    <span class="text-xs font-semibold">Membuat Poster Ninja dengan Imagen 4.0...</span>
+                </div>
+                <img id="art-img" class="hidden w-full h-full object-cover rounded-2xl" alt="AI Ninja Poster" />
+            </div>
+
+            <button id="btn-close-art-2" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm rounded-xl border border-slate-700">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <script>
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            playCoin() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1320, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            }
+            playJump() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(440, this.ctx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            }
+            playCrash() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+            playPowerup() {
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(900, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+        }
+
+        const sounds = new SoundFX();
+
+        const LANES = [-2.5, 0, 2.5];
+        let currentLane = 1;
+        let targetX = LANES[currentLane];
+        
+        let gameState = 'START'; // START, PLAYING, GAMEOVER
+        let score = 0;
+        let coins = 0;
+        let highScore = parseInt(localStorage.getItem('subway_runner_highscore') || '0', 10);
+        let gameSpeed = 0.35;
+
+        // Player physics
+        let playerY = 0;
+        let jumpVel = 0;
+        const gravity = -0.016;
+        let isJumping = false;
+        let isRolling = false;
+        let rollTimer = 0;
+
+        // Power-ups
+        let hasHoverboard = false;
+        let spacePressCount = 0;
+        let spaceTimer = null;
+        let hasMagnet = false;
+        let magnetTimeLeft = 0;
+        const MAX_MAGNET_TIME = 400;
+
+        // Object lists
+        let obstacles = [];
+        let collectibles = [];
+        let sceneryObjects = [];
+        let lastHitObstacleName = "Mobil Supercar Melaju";
+
+        // Gemini API Key
+        const apiKey = "";
+
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return await response.json();
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                }
+                await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+            }
+            throw new Error("Failed after retries");
+        }
+
+        let currentSpokenText = "";
+        async function getHokageEvaluation(finalScore, finalCoins, obstacleHit) {
+            const rankElem = document.getElementById('ai-ninja-rank');
+            const evalElem = document.getElementById('ai-evaluation-text');
+            const ttsBtn = document.getElementById('btn-ai-tts');
+
+            rankElem.innerText = "Menganalisis...";
+            evalElem.innerText = "Hokage sedang meninjau catatan lari ninjamu...";
+            ttsBtn.disabled = true;
+
+            const prompt = `Kamu adalah Hokage (Tsunade/Kakashi) dari Konoha. Berikan evaluasi singkat dan lucu dalam Bahasa Indonesia untuk Naruto yang berlari di jalan raya modern.
+Data Lari:
+- Skor: ${Math.floor(finalScore)}
+- Koin Ditangkap: ${finalCoins}
+- Penyebab Jatuh/Rintangan Ditabrak: ${obstacleHit}
+
+Berikan respons JSON terstruktur dengan format:
+{
+  "ninjaRank": "Gelar Ninja Lucu (maksimal 4 kata)",
+  "commentary": "Pujian atau sindiran lucu khas Hokage (1-2 kalimat)",
+  "spokenText": "Kalimat singkat pesan moral Hokage untuk diucapkan (1 kalimat)"
+}`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "ninjaRank": { "type": "STRING" },
+                            "commentary": { "type": "STRING" },
+                            "spokenText": { "type": "STRING" }
+                        },
+                        "propertyOrdering": ["ninjaRank", "commentary", "spokenText"]
+                    }
+                }
+            };
+
+            try {
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    const res = JSON.parse(data.candidates[0].content.parts[0].text);
+                    rankElem.innerText = res.ninjaRank || "Ninja Jalan Raya";
+                    evalElem.innerText = res.commentary || "Tetap semangat berlari, jalanan kota penuh supercars!";
+                    currentSpokenText = res.spokenText || "Tetap berlatih agar menjadi Hokage sejati!";
+                    ttsBtn.disabled = false;
+                }
+            } catch (err) {
+                rankElem.innerText = "Ninja Amatir";
+                evalElem.innerText = "Kerja bagus! Teruslah berlari dan tingkatkan refleks ninjamu di jalan raya.";
+                currentSpokenText = "Teruslah berlatih, jalan ninjamu baru saja dimulai!";
+                ttsBtn.disabled = false;
+            }
+        }
+
+        let activeAudio = null;
+        async function playHokageTTS() {
+            if (!currentSpokenText) return;
+            const ttsBtnText = document.getElementById('tts-btn-text');
+            ttsBtnText.innerText = "Memuat...";
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Ucapkan dengan tegas dan bersemangat seperti Hokage Naruto: ${currentSpokenText}` }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Puck" }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+                    
+                    const pcmBuffer = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmBuffer);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+
+                    if (activeAudio) activeAudio.pause();
+                    activeAudio = new Audio(audioUrl);
+                    activeAudio.play();
+                    ttsBtnText.innerText = "Memutar Suara";
+                    activeAudio.onended = () => { ttsBtnText.innerText = "Suara Hokage"; };
+                } else {
+                    ttsBtnText.innerText = "Gagal Memutar";
+                    setTimeout(() => { ttsBtnText.innerText = "Suara Hokage"; }, 2000);
+                }
+            } catch (err) {
+                ttsBtnText.innerText = "Suara Hokage";
+            }
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcmData, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcmData.length * 2);
+            const view = new DataView(buffer);
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.length * 2, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmData.length * 2, true);
+
+            for (let i = 0; i < pcmData.length; i++) {
+                view.setInt16(44 + i * 2, pcmData[i], true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        async function getHokageBlessing() {
+            const blessingElem = document.getElementById('ai-blessing-text');
+            blessingElem.innerText = "Meminta kutipan wejangan dari Hokage...";
+
+            const prompt = "Berikan 1 kalimat motivasi ninja yang bersemangat dan lucu dari Hokage Tsunade/Kakashi untuk Naruto yang akan lari di jalan raya kota. Bahasa Indonesia, maks 15 kata.";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            
+            try {
+                const data = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+                    blessingElem.innerText = `"${data.candidates[0].content.parts[0].text.trim()}"`;
+                }
+            } catch (err) {
+                blessingElem.innerText = `"Jalan Ninjamu adalah terus maju pantang menyerah di jalan raya!"`;
+            }
+        }
+
+        async function generateNinjaPoster() {
+            const modal = document.getElementById('modal-ai-art');
+            const loading = document.getElementById('art-loading');
+            const img = document.getElementById('art-img');
+
+            modal.classList.remove('hidden');
+            loading.classList.remove('hidden');
+            img.classList.add('hidden');
+
+            const prompt = "Anime style wallpaper of Naruto Uzumaki running in ninja run pose on a futuristic modern city highway dodging colorful 3d Bugatti supercar and Tayo bus toy cars, glowing yellow chakra aura, vibrant anime poster style";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            const payload = {
+                instances: [{ prompt: prompt }],
+                parameters: { sampleCount: 1 }
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (result.predictions?.[0]?.bytesBase64Encoded) {
+                    img.src = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                    loading.classList.add('hidden');
+                    img.classList.remove('hidden');
+                } else {
+                    modal.classList.add('hidden');
+                }
+            } catch (e) {
+                modal.classList.add('hidden');
+            }
+        }
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a);
+        scene.fog = new THREE.FogExp2(0x0f172a, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffaed, 0.85);
+        dirLight.position.set(20, 40, 20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.far = 100;
+        dirLight.shadow.camera.left = -15;
+        dirLight.shadow.camera.right = 15;
+        dirLight.shadow.camera.top = 15;
+        dirLight.shadow.camera.bottom = -15;
+        scene.add(dirLight);
+
+        const roadGeo = new THREE.PlaneGeometry(9.5, 600);
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+        const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+        roadMesh.rotation.x = -Math.PI / 2;
+        roadMesh.position.set(0, 0, -250);
+        roadMesh.receiveShadow = true;
+        scene.add(roadMesh);
+
+        // Dashed Lane Markings
+        for (let laneOffset of [-1.58, 1.58]) {
+            for (let z = 50; z > -500; z -= 8) {
+                const dashGeo = new THREE.PlaneGeometry(0.15, 4);
+                const dashMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+                const dash = new THREE.Mesh(dashGeo, dashMat);
+                dash.rotation.x = -Math.PI / 2;
+                dash.position.set(laneOffset, 0.01, z);
+                scene.add(dash);
+            }
+        }
+
+        // Sidewalks & Side Grass
+        for (let side of [-1, 1]) {
+            const sideGeo = new THREE.BoxGeometry(3, 0.3, 600);
+            const sideMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
+            const sidewalk = new THREE.Mesh(sideGeo, sideMat);
+            sidewalk.position.set(side * 6.25, 0.15, -250);
+            sidewalk.receiveShadow = true;
+            scene.add(sidewalk);
+
+            const grassGeo = new THREE.BoxGeometry(20, 0.2, 600);
+            const grassMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.9 });
+            const grass = new THREE.Mesh(grassGeo, grassMat);
+            grass.position.set(side * 17.75, 0.1, -250);
+            scene.add(grass);
+        }
+
+        function spawnSceneryItem(zPos) {
+            for (let side of [-1, 1]) {
+                const xBuilding = side * (12 + Math.random() * 4);
+                
+                // City Buildings
+                const bHeight = 15 + Math.random() * 25;
+                const bWidth = 6 + Math.random() * 4;
+                const bGeo = new THREE.BoxGeometry(bWidth, bHeight, 10);
+                const bMat = new THREE.MeshStandardMaterial({
+                    color: Math.random() > 0.5 ? 0x0f172a : 0x1e293b,
+                    roughness: 0.5
+                });
+                const building = new THREE.Mesh(bGeo, bMat);
+                building.position.set(xBuilding, bHeight / 2, zPos);
+                scene.add(building);
+                sceneryObjects.push(building);
+
+                // Window Grid
+                const winGeo = new THREE.PlaneGeometry(bWidth * 0.8, bHeight * 0.8);
+                const winMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.6 });
+                const windowGrid = new THREE.Mesh(winGeo, winMat);
+                windowGrid.position.set(xBuilding + (side > 0 ? -bWidth / 2 - 0.05 : bWidth / 2 + 0.05), bHeight / 2, zPos);
+                windowGrid.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+                scene.add(windowGrid);
+                sceneryObjects.push(windowGrid);
+
+                // Side Trees
+                const treeGroup = new THREE.Group();
+                const xTree = side * 6.25;
+                const treeType = Math.floor(Math.random() * 4);
+
+                if (treeType === 0) {
+                    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, 2);
+                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                    trunk.position.y = 1;
+                    treeGroup.add(trunk);
+
+                    const folGeo = new THREE.SphereGeometry(1.2, 8, 8);
+                    const folMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 });
+                    const foliage = new THREE.Mesh(folGeo, folMat);
+                    foliage.position.y = 2.4;
+                    treeGroup.add(foliage);
+                } else if (treeType === 1) {
+                    const trunkGeo = new THREE.CylinderGeometry(0.15, 0.25, 1.8);
+                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03 });
+                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                    trunk.position.y = 0.9;
+                    treeGroup.add(trunk);
+
+                    for (let l = 0; l < 3; l++) {
+                        const coneGeo = new THREE.ConeGeometry(1.2 - l * 0.3, 1.5, 8);
+                        const coneMat = new THREE.MeshStandardMaterial({ color: 0x065f46 });
+                        const cone = new THREE.Mesh(coneGeo, coneMat);
+                        cone.position.y = 1.8 + l * 0.9;
+                        treeGroup.add(cone);
+                    }
+                } else if (treeType === 2) {
+                    const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, 2);
+                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x581c87 });
+                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                    trunk.position.y = 1;
+                    treeGroup.add(trunk);
+
+                    const colors = [0xf97316, 0xeab308, 0xec4899];
+                    const folColor = colors[Math.floor(Math.random() * colors.length)];
+                    const folGeo = new THREE.DodecahedronGeometry(1.1);
+                    const folMat = new THREE.MeshStandardMaterial({ color: folColor });
+                    const foliage = new THREE.Mesh(folGeo, folMat);
+                    foliage.position.y = 2.4;
+                    treeGroup.add(foliage);
+                } else {
+                    const potGeo = new THREE.CylinderGeometry(0.4, 0.3, 0.6);
+                    const potMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+                    const pot = new THREE.Mesh(potGeo, potMat);
+                    pot.position.y = 0.3;
+                    treeGroup.add(pot);
+
+                    const bushGeo = new THREE.SphereGeometry(0.7, 8, 8);
+                    const bushMat = new THREE.MeshStandardMaterial({ color: 0x22c55e });
+                    const bush = new THREE.Mesh(bushGeo, bushMat);
+                    bush.position.y = 1.1;
+                    treeGroup.add(bush);
+                }
+
+                treeGroup.position.set(xTree, 0.3, zPos + (Math.random() * 4 - 2));
+                scene.add(treeGroup);
+                sceneryObjects.push(treeGroup);
+            }
+        }
+
+        for (let z = 20; z > -400; z -= 20) {
+            spawnSceneryItem(z);
+        }
+
+        const playerGroup = new THREE.Group();
+
+        // Torso & Orange Jacket
+        const torsoGeo = new THREE.BoxGeometry(0.7, 0.9, 0.4);
+        const torsoMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+        const torso = new THREE.Mesh(torsoGeo, torsoMat);
+        torso.position.y = 0.95;
+        torso.castShadow = true;
+        playerGroup.add(torso);
+
+        // Trims & Spiral
+        const trimGeo = new THREE.BoxGeometry(0.72, 0.25, 0.42);
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+        const trim = new THREE.Mesh(trimGeo, trimMat);
+        trim.position.y = 1.25;
+        playerGroup.add(trim);
+
+        const spiralGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.02, 16);
+        const spiralMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+        const spiral = new THREE.Mesh(spiralGeo, spiralMat);
+        spiral.rotation.x = Math.PI / 2;
+        spiral.position.set(0, 1.0, -0.21);
+        playerGroup.add(spiral);
+
+        // Head & Hair
+        const headGeo = new THREE.SphereGeometry(0.3, 16, 16);
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.6 });
+        const head = new THREE.Mesh(headGeo, skinMat);
+        head.position.y = 1.65;
+        head.castShadow = true;
+        playerGroup.add(head);
+
+        const hairGroup = new THREE.Group();
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+        for (let i = 0; i < 9; i++) {
+            const spikeGeo = new THREE.ConeGeometry(0.12, 0.35, 5);
+            const spike = new THREE.Mesh(spikeGeo, hairMat);
+            const angle = (i / 9) * Math.PI * 2;
+            spike.position.set(Math.cos(angle) * 0.2, 0.15 + Math.random() * 0.1, Math.sin(angle) * 0.2);
+            spike.rotation.x = Math.sin(angle) * 0.5;
+            spike.rotation.z = -Math.cos(angle) * 0.5;
+            hairGroup.add(spike);
+        }
+        hairGroup.position.set(0, 1.75, 0);
+        playerGroup.add(hairGroup);
+
+        // Headband
+        const bandGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.1, 16);
+        const bandMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+        const headband = new THREE.Mesh(bandGeo, bandMat);
+        headband.position.y = 1.7;
+        playerGroup.add(headband);
+
+        const plateGeo = new THREE.BoxGeometry(0.2, 0.08, 0.02);
+        const plateMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+        const plate = new THREE.Mesh(plateGeo, plateMat);
+        plate.position.set(0, 1.7, 0.32);
+        playerGroup.add(plate);
+
+        // Arms (Naruto Run backward stretch)
+        const armGeo = new THREE.BoxGeometry(0.18, 0.8, 0.18);
+        const armMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
+        
+        const leftArm = new THREE.Mesh(armGeo, armMat);
+        leftArm.position.set(-0.48, 0.8, -0.4);
+        leftArm.rotation.x = 1.2;
+        leftArm.castShadow = true;
+        playerGroup.add(leftArm);
+
+        const rightArm = new THREE.Mesh(armGeo, armMat);
+        rightArm.position.set(0.48, 0.8, -0.4);
+        rightArm.rotation.x = 1.2;
+        rightArm.castShadow = true;
+        playerGroup.add(rightArm);
+
+        // Legs with Hip Pivots for Running
+        const legGeo = new THREE.BoxGeometry(0.22, 0.7, 0.22);
+        const legMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
+
+        const leftLegGroup = new THREE.Group();
+        leftLegGroup.position.set(-0.2, 0.65, 0);
+        const leftLegMesh = new THREE.Mesh(legGeo, legMat);
+        leftLegMesh.position.y = -0.35;
+        leftLegMesh.castShadow = true;
+        leftLegGroup.add(leftLegMesh);
+        playerGroup.add(leftLegGroup);
+
+        const rightLegGroup = new THREE.Group();
+        rightLegGroup.position.set(0.2, 0.65, 0);
+        const rightLegMesh = new THREE.Mesh(legGeo, legMat);
+        rightLegMesh.position.y = -0.35;
+        rightLegMesh.castShadow = true;
+        rightLegGroup.add(rightLegMesh);
+        playerGroup.add(rightLegGroup);
+
+        // Hoverboard Mesh
+        const hoverboardGeo = new THREE.BoxGeometry(1.2, 0.1, 2.2);
+        const hoverboardMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.8, roughness: 0.2 });
+        const hoverboardMesh = new THREE.Mesh(hoverboardGeo, hoverboardMat);
+        hoverboardMesh.position.y = -0.05;
+        hoverboardMesh.visible = false;
+        playerGroup.add(hoverboardMesh);
+
+        // 3D Glowing Magnet Aura
+        const auraGeo = new THREE.TorusGeometry(1.6, 0.08, 12, 32);
+        const auraMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, wireframe: true, transparent: true, opacity: 0.8 });
+        const magnetAura = new THREE.Mesh(auraGeo, auraMat);
+        magnetAura.rotation.x = Math.PI / 2;
+        magnetAura.position.y = 0.8;
+        magnetAura.visible = false;
+        playerGroup.add(magnetAura);
+
+        playerGroup.position.set(LANES[currentLane], 0, 0);
+        scene.add(playerGroup);
+
+        function create3DCarMesh(carColor) {
+            const carGroup = new THREE.Group();
+
+            const bodyGeo = new THREE.BoxGeometry(2.1, 0.48, 4.1);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: carColor, roughness: 0.2, metalness: 0.6 });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 0.45;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            carGroup.add(body);
+
+            const hoodGeo = new THREE.BoxGeometry(1.9, 0.26, 1.6);
+            const hood = new THREE.Mesh(hoodGeo, bodyMat);
+            hood.position.set(0, 0.55, -1.05);
+            hood.rotation.x = 0.12;
+            carGroup.add(hood);
+
+            const cabinGeo = new THREE.BoxGeometry(1.65, 0.52, 1.85);
+            const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.95 });
+            const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+            cabin.position.set(0, 0.88, 0.1);
+            cabin.castShadow = true;
+            carGroup.add(cabin);
+
+            const stripeGeo = new THREE.BoxGeometry(0.42, 0.04, 3.9);
+            const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+            stripe.position.set(0, 0.92, -0.05);
+            carGroup.add(stripe);
+
+            const spoilerWingGeo = new THREE.BoxGeometry(2.0, 0.08, 0.45);
+            const spoilerWingMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.2 });
+            const spoilerWing = new THREE.Mesh(spoilerWingGeo, spoilerWingMat);
+            spoilerWing.position.set(0, 1.08, 1.8);
+            spoilerWing.castShadow = true;
+            carGroup.add(spoilerWing);
+
+            for (let xOff of [-0.65, 0.65]) {
+                const strutGeo = new THREE.BoxGeometry(0.08, 0.35, 0.15);
+                const strut = new THREE.Mesh(strutGeo, spoilerWingMat);
+                strut.position.set(xOff, 0.88, 1.8);
+                carGroup.add(strut);
+            }
+
+            const splitterGeo = new THREE.BoxGeometry(2.15, 0.14, 0.4);
+            const splitterMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+            const splitter = new THREE.Mesh(splitterGeo, splitterMat);
+            splitter.position.set(0, 0.22, -2.0);
+            carGroup.add(splitter);
+
+            // Glowing Headlights
+            for (let side of [-0.75, 0.75]) {
+                const hlGeo = new THREE.BoxGeometry(0.38, 0.16, 0.12);
+                const hlMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+                const hl = new THREE.Mesh(hlGeo, hlMat);
+                hl.position.set(side, 0.55, -2.02);
+                hl.rotation.y = side < 0 ? 0.2 : -0.2;
+                carGroup.add(hl);
+
+                const tlGeo = new THREE.BoxGeometry(0.4, 0.12, 0.1);
+                const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+                const tl = new THREE.Mesh(tlGeo, tlMat);
+                tl.position.set(side, 0.58, 2.0);
+                carGroup.add(tl);
+            }
+
+            const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.26, 18);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+            const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.28, 12);
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.1 });
+
+            const wheelPositions = [
+                [-1.02, 0.38, 1.2], [1.02, 0.38, 1.2],
+                [-1.02, 0.38, -1.2], [1.02, 0.38, -1.2]
+            ];
+
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(...pos);
+                wheel.castShadow = true;
+
+                const rim = new THREE.Mesh(rimGeo, rimMat);
+                rim.rotation.z = Math.PI / 2;
+                rim.position.set(...pos);
+
+                carGroup.add(wheel);
+                carGroup.add(rim);
+            });
+
+            return carGroup;
+        }
+
+        function create3DBusMesh(busColor) {
+            const busGroup = new THREE.Group();
+
+            // Extended Toy Bus Body (Length increased to 10.0)
+            const bodyGeo = new THREE.BoxGeometry(2.4, 3.2, 10.0);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: busColor, roughness: 0.3, metalness: 0.2 });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 2.0;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            busGroup.add(body);
+
+            const noseGeo = new THREE.BoxGeometry(2.28, 1.8, 0.7);
+            const noseMat = new THREE.MeshStandardMaterial({ color: busColor, roughness: 0.3 });
+            const nose = new THREE.Mesh(noseGeo, noseMat);
+            nose.position.set(0, 1.3, -5.1);
+            busGroup.add(nose);
+
+            const grilleGeo = new THREE.BoxGeometry(1.7, 0.6, 0.1);
+            const grilleMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+            const grille = new THREE.Mesh(grilleGeo, grilleMat);
+            grille.position.set(0, 0.8, -5.41);
+            busGroup.add(grille);
+
+            const windGeo = new THREE.BoxGeometry(2.2, 1.3, 0.1);
+            const windMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+            const wind = new THREE.Mesh(windGeo, windMat);
+            wind.position.set(0, 2.5, -5.01);
+            busGroup.add(wind);
+
+            for (let zOff of [-3.2, -1.0, 1.2, 3.4]) {
+                const hatchGeo = new THREE.BoxGeometry(1.5, 0.2, 1.0);
+                const hatchMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+                const hatch = new THREE.Mesh(hatchGeo, hatchMat);
+                hatch.position.set(0, 3.68, zOff);
+                busGroup.add(hatch);
+            }
+
+            for (let side of [-1.21, 1.21]) {
+                const winStripGeo = new THREE.BoxGeometry(0.02, 1.3, 8.2);
+                const winStripMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+                const winStrip = new THREE.Mesh(winStripGeo, winStripMat);
+                winStrip.position.set(side, 2.5, -0.3);
+                busGroup.add(winStrip);
+            }
+
+            for (let side of [-0.85, 0.85]) {
+                const hlGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.1, 16);
+                const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+                const hl = new THREE.Mesh(hlGeo, hlMat);
+                hl.rotation.x = Math.PI / 2;
+                hl.position.set(side, 0.95, -5.41);
+                busGroup.add(hl);
+            }
+
+            const sideBumperGeo = new THREE.BoxGeometry(2.45, 0.2, 9.9);
+            const sideBumperMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+            const sideBumper = new THREE.Mesh(sideBumperGeo, sideBumperMat);
+            sideBumper.position.y = 0.45;
+            busGroup.add(sideBumper);
+
+            const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 18);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+            const rimGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.3, 12);
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 });
+
+            // 8 Wheels for extended bus body
+            const wheelPositions = [
+                [-1.12, 0.42, 3.6],  [1.12, 0.42, 3.6],
+                [-1.12, 0.42, 1.2],  [1.12, 0.42, 1.2],
+                [-1.12, 0.42, -1.2], [1.12, 0.42, -1.2],
+                [-1.12, 0.42, -3.6], [1.12, 0.42, -3.6]
+            ];
+
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(...pos);
+                wheel.castShadow = true;
+
+                const rim = new THREE.Mesh(rimGeo, rimMat);
+                rim.rotation.z = Math.PI / 2;
+                rim.position.set(...pos);
+
+                busGroup.add(wheel);
+                busGroup.add(rim);
+            });
+
+            return busGroup;
+        }
+
+        function create3DSandTruckMesh(truckColor) {
+            const truckGroup = new THREE.Group();
+
+            // Heavy Chassis Frame
+            const chassisGeo = new THREE.BoxGeometry(1.8, 0.4, 6.2);
+            const chassisMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8, metalness: 0.7 });
+            const chassis = new THREE.Mesh(chassisGeo, chassisMat);
+            chassis.position.set(0, 0.45, -0.4);
+            truckGroup.add(chassis);
+
+            // Cab
+            const cabColor = 0xd97706;
+            const cabGeo = new THREE.BoxGeometry(2.35, 1.85, 2.0);
+            const cabMat = new THREE.MeshStandardMaterial({ color: cabColor, roughness: 0.35, metalness: 0.2 });
+            const cab = new THREE.Mesh(cabGeo, cabMat);
+            cab.position.set(0, 1.35, -2.5);
+            cab.castShadow = true;
+            cab.receiveShadow = true;
+            truckGroup.add(cab);
+
+            const bumperGeo = new THREE.BoxGeometry(2.45, 0.45, 0.25);
+            const bumperMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+            const bumper = new THREE.Mesh(bumperGeo, bumperMat);
+            bumper.position.set(0, 0.45, -3.55);
+            truckGroup.add(bumper);
+
+            const grilleGeo = new THREE.BoxGeometry(1.8, 0.65, 0.1);
+            const grilleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+            const grille = new THREE.Mesh(grilleGeo, grilleMat);
+            grille.position.set(0, 1.0, -3.51);
+            truckGroup.add(grille);
+
+            const windGeo = new THREE.BoxGeometry(2.1, 0.8, 0.1);
+            const windMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+            const wind = new THREE.Mesh(windGeo, windMat);
+            wind.position.set(0, 1.72, -3.41);
+            truckGroup.add(wind);
+
+            for (let side of [-1.18, 1.18]) {
+                const sideWinGeo = new THREE.BoxGeometry(0.02, 0.75, 1.1);
+                const sideWin = new THREE.Mesh(sideWinGeo, windMat);
+                sideWin.position.set(side, 1.72, -2.4);
+                truckGroup.add(sideWin);
+            }
+
+            for (let side of [-0.85, 0.85]) {
+                const hlGeo = new THREE.BoxGeometry(0.35, 0.22, 0.1);
+                const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+                const hl = new THREE.Mesh(hlGeo, hlMat);
+                hl.position.set(side, 0.85, -3.56);
+                truckGroup.add(hl);
+            }
+
+            for (let side of [-1.25, 1.25]) {
+                const armGeo = new THREE.BoxGeometry(0.22, 0.06, 0.06);
+                const armMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+                const arm = new THREE.Mesh(armGeo, armMat);
+                arm.position.set(side, 1.65, -2.8);
+                truckGroup.add(arm);
+
+                const mirrorGeo = new THREE.BoxGeometry(0.08, 0.45, 0.22);
+                const mirror = new THREE.Mesh(mirrorGeo, armMat);
+                mirror.position.set(side > 0 ? side + 0.1 : side - 0.1, 1.65, -2.8);
+                truckGroup.add(mirror);
+            }
+
+            // Tilted Hydraulic Dump Bed
+            const bedGroup = new THREE.Group();
+            bedGroup.position.set(0, 0.85, 1.2);
+            bedGroup.rotation.x = 0.38;
+
+            const bedWallMat = new THREE.MeshStandardMaterial({ color: 0xc27803, roughness: 0.5, metalness: 0.4 });
+            const bedFloorGeo = new THREE.BoxGeometry(2.35, 0.2, 4.2);
+            const bedFloor = new THREE.Mesh(bedFloorGeo, bedWallMat);
+            bedFloor.position.set(0, 0.1, -2.1);
+            bedGroup.add(bedFloor);
+
+            const frontWallGeo = new THREE.BoxGeometry(2.35, 1.4, 0.15);
+            const frontWall = new THREE.Mesh(frontWallGeo, bedWallMat);
+            frontWall.position.set(0, 0.8, -4.18);
+            bedGroup.add(frontWall);
+
+            for (let side of [-1.12, 1.12]) {
+                const sideWallGeo = new THREE.BoxGeometry(0.12, 1.35, 4.2);
+                const sideWall = new THREE.Mesh(sideWallGeo, bedWallMat);
+                sideWall.position.set(side, 0.77, -2.1);
+                sideWall.castShadow = true;
+                bedGroup.add(sideWall);
+
+                for (let zRib = -3.8; zRib <= -0.4; zRib += 0.85) {
+                    const ribGeo = new THREE.BoxGeometry(0.1, 1.25, 0.14);
+                    const rib = new THREE.Mesh(ribGeo, bedWallMat);
+                    rib.position.set(side * 1.05, 0.77, zRib);
+                    bedGroup.add(rib);
+                }
+            }
+
+            // Hydraulic Lift Pistons
+            const cylinderGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.3, 16);
+            const pistonGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.3, 16);
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.1 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8 });
+
+            const cylinder = new THREE.Mesh(cylinderGeo, darkMat);
+            cylinder.rotation.x = -0.52;
+            cylinder.position.set(0, 0.8, -1.2);
+            truckGroup.add(cylinder);
+
+            const piston = new THREE.Mesh(pistonGeo, chromeMat);
+            piston.rotation.x = -0.52;
+            piston.position.set(0, 1.4, -1.6);
+            truckGroup.add(piston);
+
+            truckGroup.add(bedGroup);
+
+            // Continuous Sand Stream
+            const sandMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.95 });
+
+            const sandShape = new THREE.Shape();
+            sandShape.moveTo(-2.2, 1.0);
+            sandShape.lineTo(-2.2, 2.4);
+            sandShape.lineTo(-0.5, 1.8);
+            sandShape.lineTo(1.5, 1.0);
+            sandShape.lineTo(5.8, 0.08);
+            sandShape.lineTo(6.2, 0.00);
+            sandShape.lineTo(1.5, 0.25);
+            sandShape.closePath();
+
+            const extrudeSettings = {
+                steps: 1,
+                depth: 2.25,
+                bevelEnabled: true,
+                bevelThickness: 0.1,
+                bevelSize: 0.1,
+                bevelSegments: 4
+            };
+
+            const sandGeo = new THREE.ExtrudeGeometry(sandShape, extrudeSettings);
+            const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+            sandMesh.rotation.y = -Math.PI / 2;
+            sandMesh.position.set(1.12, 0, 0);
+            sandMesh.castShadow = true;
+            sandMesh.receiveShadow = true;
+            truckGroup.add(sandMesh);
+
+            const spillBaseGeo = new THREE.ConeGeometry(1.3, 0.4, 16);
+            const spillBase = new THREE.Mesh(spillBaseGeo, sandMat);
+            spillBase.scale.set(1.1, 1, 2.2);
+            spillBase.position.set(0, 0.2, 5.8);
+            truckGroup.add(spillBase);
+
+            // Heavy Wheels
+            const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.32, 18);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
+            const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.34, 12);
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 });
+
+            const wheelPositions = [
+                [-1.12, 0.46, -2.4], [1.12, 0.46, -2.4],
+                [-1.12, 0.46, 0.2],  [1.12, 0.46, 0.2],
+                [-1.12, 0.46, 1.7],  [1.12, 0.46, 1.7]
+            ];
+
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(...pos);
+                wheel.castShadow = true;
+
+                const rim = new THREE.Mesh(rimGeo, rimMat);
+                rim.rotation.z = Math.PI / 2;
+                rim.position.set(...pos);
+
+                truckGroup.add(wheel);
+                truckGroup.add(rim);
+            });
+
+            return truckGroup;
+        }
+
+        function create3DMagnetMesh() {
+            const magnetGroup = new THREE.Group();
+
+            const arcGeo = new THREE.TorusGeometry(0.35, 0.12, 12, 24, Math.PI);
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.7, roughness: 0.3 });
+            const silverMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
+
+            const arcMesh = new THREE.Mesh(arcGeo, redMat);
+            arcMesh.rotation.z = Math.PI;
+            magnetGroup.add(arcMesh);
+
+            for (let side of [-0.35, 0.35]) {
+                const tipGeo = new THREE.BoxGeometry(0.24, 0.28, 0.24);
+                const tip = new THREE.Mesh(tipGeo, silverMat);
+                tip.position.set(side, -0.22, 0);
+                magnetGroup.add(tip);
+            }
+
+            return magnetGroup;
+        }
+
+        function spawnObstacle(zPos) {
+            let lane = Math.floor(Math.random() * 3);
+            const type = Math.floor(Math.random() * 4);
+
+            // Determine if the obstacle will be a moving car/bus
+            const isVehicleType = (type >= 2);
+            const willBeMoving = isVehicleType && Math.random() < 0.65;
+
+            // SMART LANE SELECTION for moving vehicles:
+            // Pick a lane that has the longest clear distance ahead (z > zPos) to ensure no parked/stationary cars are hit
+            if (willBeMoving) {
+                let bestLane = lane;
+                let maxClearDistance = -1;
+
+                for (let l = 0; l < 3; l++) {
+                    let closestObstacleAheadZ = 999;
+                    for (let obs of obstacles) {
+                        if (obs.userData.lane === l && obs.position.z > zPos) {
+                            if (obs.position.z < closestObstacleAheadZ) {
+                                closestObstacleAheadZ = obs.position.z;
+                            }
+                        }
+                    }
+                    const clearDist = closestObstacleAheadZ - zPos;
+                    if (clearDist > maxClearDistance) {
+                        maxClearDistance = clearDist;
+                        bestLane = l;
+                    }
+                }
+                lane = bestLane;
+            }
+
+            const x = LANES[lane];
+
+            if (type === 0) {
+                // Low Road Barrier
+                const group = new THREE.Group();
+                const barGeo = new THREE.BoxGeometry(2.2, 0.8, 0.4);
+                const barMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+                const barMesh = new THREE.Mesh(barGeo, barMat);
+                barMesh.position.y = 0.4;
+                barMesh.castShadow = true;
+                group.add(barMesh);
+
+                const stripeGeo = new THREE.BoxGeometry(2.22, 0.2, 0.42);
+                const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+                stripe.position.y = 0.4;
+                group.add(stripe);
+
+                group.position.set(x, 0, zPos);
+                group.userData = { type: 'barrier_low', lane: lane, name: 'Barikade Rendah', extraSpeed: 0, isMoving: false };
+                scene.add(group);
+                obstacles.push(group);
+                spawnCoins(zPos);
+            } 
+            else if (type === 1) {
+                // Overhead Highway Signboard
+                const group = new THREE.Group();
+                const topGeo = new THREE.BoxGeometry(2.4, 3.2, 0.3);
+                const mat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+                const topMesh = new THREE.Mesh(topGeo, mat);
+                topMesh.position.set(0, 2.7, 0);
+                group.add(topMesh);
+
+                const postGeo = new THREE.BoxGeometry(0.18, 4.5, 0.3);
+                const postMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 });
+                const post1 = new THREE.Mesh(postGeo, postMat);
+                post1.position.set(-1.1, 2.25, 0);
+                const post2 = new THREE.Mesh(postGeo, postMat);
+                post2.position.set(1.1, 2.25, 0);
+                group.add(post1);
+                group.add(post2);
+
+                group.position.set(x, 0, zPos);
+                group.userData = { type: 'barrier_high', lane: lane, name: 'Papan Petunjuk Jalan Tinggi', extraSpeed: 0, isMoving: false };
+                scene.add(group);
+                obstacles.push(group);
+                spawnCoins(zPos);
+            } 
+            else {
+                // Vehicles (Supercars, Tayo Buses, or Sand Dump Truck with Ramp + Bus Combo)
+                const vehicleType = Math.random();
+                if (vehicleType < 0.35) {
+                    // Tayo Bus
+                    const busColors = [0x06b6d4, 0x16a34a, 0xeab308, 0xd97706, 0x3b82f6];
+                    const busColor = busColors[Math.floor(Math.random() * busColors.length)];
+                    const busMesh = create3DBusMesh(busColor);
+                    busMesh.position.set(x, 0, zPos);
+                    
+                    if (willBeMoving) {
+                        busMesh.rotation.y = Math.PI; // Face player directly
+                    }
+                    busMesh.userData = { 
+                        type: 'train', 
+                        lane: lane, 
+                        name: willBeMoving ? 'Bus Kota Melaju dari Depan' : 'Bus Kota Tayo Parkir',
+                        extraSpeed: willBeMoving ? 0.12 : 0,
+                        isMoving: willBeMoving
+                    };
+                    scene.add(busMesh);
+                    obstacles.push(busMesh);
+                    spawnCoins(zPos);
+                } else if (vehicleType < 0.65) {
+                    // Sand Truck with Ramp + Following Bus Train
+                    const truckColors = [0x3b82f6, 0xd97706, 0x059669, 0xdc2626];
+                    const busColors = [0x06b6d4, 0x16a34a, 0xeab308, 0xd97706, 0x3b82f6];
+                    const truckColor = truckColors[Math.floor(Math.random() * truckColors.length)];
+                    
+                    const sandTruckMesh = create3DSandTruckMesh(truckColor);
+                    sandTruckMesh.position.set(x, 0, zPos);
+                    sandTruckMesh.userData = { type: 'sand_truck', lane: lane, name: 'Truk Pengangkut Pasir', extraSpeed: 0, isMoving: false };
+                    scene.add(sandTruckMesh);
+                    obstacles.push(sandTruckMesh);
+
+                    // Bus 1 behind sand truck
+                    const busColor1 = busColors[Math.floor(Math.random() * busColors.length)];
+                    const busMesh1 = create3DBusMesh(busColor1);
+                    busMesh1.position.set(x, 0, zPos - 17);
+                    busMesh1.userData = { type: 'train', lane: lane, name: 'Bus Kota Tayo', extraSpeed: 0, isMoving: false };
+                    scene.add(busMesh1);
+                    obstacles.push(busMesh1);
+
+                    // Bus 2 behind Bus 1
+                    const busColor2 = busColors[Math.floor(Math.random() * busColors.length)];
+                    const busMesh2 = create3DBusMesh(busColor2);
+                    busMesh2.position.set(x, 0, zPos - 34);
+                    busMesh2.userData = { type: 'train', lane: lane, name: 'Bus Kota Tayo', extraSpeed: 0, isMoving: false };
+                    scene.add(busMesh2);
+                    obstacles.push(busMesh2);
+
+                    spawnRoofCoins(x, zPos - 17);
+                    spawnRoofCoins(x, zPos - 34);
+                } else {
+                    // Supercar
+                    const carColors = [0xfacc15, 0xef4444, 0x2563eb, 0x22c55e, 0xa855f7];
+                    const carColor = carColors[Math.floor(Math.random() * carColors.length)];
+                    const carMesh = create3DCarMesh(carColor);
+                    carMesh.position.set(x, 0, zPos);
+                    
+                    if (willBeMoving) {
+                        carMesh.rotation.y = Math.PI; // Face player
+                    }
+                    carMesh.userData = { 
+                        type: 'barrier_low', 
+                        lane: lane, 
+                        name: willBeMoving ? 'Mobil Supercar Melaju dari Depan' : 'Mobil Supercar Parkir',
+                        extraSpeed: willBeMoving ? 0.18 : 0,
+                        isMoving: willBeMoving
+                    };
+                    scene.add(carMesh);
+                    obstacles.push(carMesh);
+                    spawnCoins(zPos);
+                }
+            }
+        }
+
+        function spawnRoofCoins(xPos, zPos) {
+            for (let i = 0; i < 3; i++) {
+                const coinGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.08, 16);
+                const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 });
+                const coin = new THREE.Mesh(coinGeo, coinMat);
+                coin.rotation.x = Math.PI / 2;
+                coin.position.set(xPos, 4.0, zPos - (i * 2.2) + 1.5);
+                coin.userData = { type: 'coin' };
+                scene.add(coin);
+                collectibles.push(coin);
+            }
+        }
+
+        function spawnCoins(zPos) {
+            const lane = Math.floor(Math.random() * 3);
+            const count = 3 + Math.floor(Math.random() * 4);
+            const isPowerup = Math.random() < 0.2;
+
+            if (isPowerup) {
+                const magnetMesh = create3DMagnetMesh();
+                magnetMesh.position.set(LANES[lane], 1.2, zPos - 5);
+                magnetMesh.userData = { type: 'magnet' };
+                scene.add(magnetMesh);
+                collectibles.push(magnetMesh);
+            } else {
+                for (let i = 0; i < count; i++) {
+                    const coinGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.08, 16);
+                    const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 });
+                    const coin = new THREE.Mesh(coinGeo, coinMat);
+                    coin.rotation.x = Math.PI / 2;
+                    coin.position.set(LANES[lane], 0.8, zPos - (i * 2.2));
+                    coin.userData = { type: 'coin' };
+                    scene.add(coin);
+                    collectibles.push(coin);
+                }
+            }
+        }
+
+        function moveLeft() {
+            if (currentLane > 0) {
+                currentLane--;
+                targetX = LANES[currentLane];
+            }
+        }
+
+        function moveRight() {
+            if (currentLane < 2) {
+                currentLane++;
+                targetX = LANES[currentLane];
+            }
+        }
+
+        function jump() {
+            if (!isJumping && !isRolling) {
+                isJumping = true;
+                jumpVel = 0.26;
+                sounds.playJump();
+            }
+        }
+
+        function roll() {
+            if (!isRolling) {
+                isRolling = true;
+                rollTimer = 35;
+                if (isJumping) {
+                    jumpVel = -0.3;
+                }
+                playerGroup.scale.set(1, 0.5, 1);
+            }
+        }
+
+        function activateHoverboard() {
+            if (!hasHoverboard) {
+                hasHoverboard = true;
+                hoverboardMesh.visible = true;
+                document.getElementById('badge-hoverboard').classList.remove('hidden');
+                sounds.playPowerup();
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            sounds.init();
+            if (gameState !== 'PLAYING') return;
+
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+            else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+            else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') jump();
+            else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') roll();
+            else if (e.key === ' ') {
+                jump();
+                spacePressCount++;
+                if (spacePressCount === 1) {
+                    spaceTimer = setTimeout(() => { spacePressCount = 0; }, 300);
+                } else if (spacePressCount === 2) {
+                    clearTimeout(spaceTimer);
+                    spacePressCount = 0;
+                    activateHoverboard();
+                }
+            }
+        });
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        window.addEventListener('touchstart', (e) => {
+            sounds.init();
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+            if (gameState !== 'PLAYING') return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                if (dx > 30) moveRight();
+                else if (dx < -30) moveLeft();
+            } else {
+                if (dy < -30) jump();
+                else if (dy > 30) roll();
+            }
+        }, { passive: true });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (gameState === 'PLAYING') {
+                // Smooth Lateral Movement
+                playerGroup.position.x += (targetX - playerGroup.position.x) * 0.22;
+
+                // Detect Ground Y level
+                let currentGroundY = 0;
+                for (let obs of obstacles) {
+                    if (obs.userData.lane === currentLane) {
+                        const relZ = playerGroup.position.z - obs.position.z;
+
+                        if (obs.userData.type === 'train') {
+                            const inBusZRange = Math.abs(relZ) < 5.0;
+                            if (inBusZRange && playerY >= 2.8) {
+                                currentGroundY = 3.25;
+                                break;
+                            }
+                        } else if (obs.userData.type === 'sand_truck') {
+                            if (relZ >= 1.5 && relZ <= 6.2) {
+                                const rampProgress = (6.2 - relZ) / 4.7;
+                                const rampY = 0.08 + rampProgress * 1.32;
+                                if (playerY >= rampY - 0.4) {
+                                    currentGroundY = rampY;
+                                    break;
+                                }
+                            } 
+                            else if (relZ >= -2.5 && relZ < 1.5) {
+                                if (playerY >= 1.0) {
+                                    currentGroundY = 1.75;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (!isJumping && playerY > currentGroundY) {
+                    isJumping = true;
+                    jumpVel = 0;
+                }
+
+                // Jump & Fall Physics
+                if (isJumping) {
+                    playerY += jumpVel;
+                    jumpVel += gravity;
+                    if (playerY <= currentGroundY) {
+                        playerY = currentGroundY;
+                        isJumping = false;
+                    }
+                } else {
+                    playerY = currentGroundY;
+                }
+
+                // Roll Handler
+                if (isRolling) {
+                    rollTimer--;
+                    if (rollTimer <= 0) {
+                        isRolling = false;
+                        playerGroup.scale.set(1, 1, 1);
+                    }
+                }
+
+                // Leg Running Animations
+                const legPhase = Date.now() * 0.022;
+                if (isJumping) {
+                    leftLegGroup.rotation.x = -0.6;
+                    rightLegGroup.rotation.x = 0.4;
+                    playerGroup.position.y = playerY;
+                } else if (isRolling) {
+                    leftLegGroup.rotation.x = -1.2;
+                    rightLegGroup.rotation.x = -1.2;
+                    playerGroup.position.y = playerY;
+                } else {
+                    const stride = Math.sin(legPhase) * 0.75;
+                    leftLegGroup.rotation.x = stride;
+                    rightLegGroup.rotation.x = -stride;
+
+                    playerGroup.position.y = playerY;
+                    head.position.y = 1.65 + Math.sin(legPhase * 2) * 0.03;
+                }
+
+                // Arm Naruto Run Pose Vibration
+                const armVibe = Math.sin(legPhase * 2) * 0.08;
+                leftArm.rotation.x = 1.3 + armVibe;
+                rightArm.rotation.x = 1.3 - armVibe;
+
+                // Magnet Aura & Powerup Duration
+                if (hasMagnet) {
+                    magnetTimeLeft--;
+                    magnetAura.visible = true;
+                    magnetAura.rotation.y += 0.1;
+                    magnetAura.rotation.z += 0.05;
+
+                    const magnetPercent = Math.max(0, (magnetTimeLeft / MAX_MAGNET_TIME) * 100);
+                    document.getElementById('magnet-timer-bar').style.width = `${magnetPercent}%`;
+
+                    if (magnetTimeLeft <= 0) {
+                        hasMagnet = false;
+                        magnetAura.visible = false;
+                        document.getElementById('badge-magnet').classList.add('hidden');
+                    }
+                } else {
+                    magnetAura.visible = false;
+                }
+
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const obs = obstacles[i];
+                    let obsSpeed = gameSpeed + (obs.userData.extraSpeed || 0);
+
+                    // RUNTIME COLLISION AVOIDANCE:
+                    // If this is a moving vehicle, check if there is another vehicle/obstacle in front of it in the same lane
+                    if (obs.userData.isMoving) {
+                        for (let j = 0; j < obstacles.length; j++) {
+                            const other = obstacles[j];
+                            if (other !== obs && other.userData.lane === obs.userData.lane) {
+                                const distAhead = other.position.z - obs.position.z;
+                                // If an obstacle exists directly in front of this moving car within 7.5 units
+                                if (distAhead > 0 && distAhead < 7.5) {
+                                    const frontSpeed = gameSpeed + (other.userData.extraSpeed || 0);
+                                    // Slow down to match the speed of the car/obstacle in front!
+                                    if (obsSpeed > frontSpeed) {
+                                        obsSpeed = frontSpeed;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    obs.position.z += obsSpeed;
+
+                    // Animate spinning wheels for moving oncoming vehicles
+                    if (obs.userData.isMoving && obsSpeed > gameSpeed) {
+                        obs.traverse(child => {
+                            if (child.isMesh && child.geometry instanceof THREE.CylinderGeometry) {
+                                child.rotation.x += 0.3;
+                            }
+                        });
+                    }
+
+                    // Collision Check with Naruto
+                    if (Math.abs(obs.position.z - playerGroup.position.z) < 1.3 && obs.userData.lane === currentLane) {
+                        let hit = false;
+                        const type = obs.userData.type;
+
+                        if (type === 'barrier_low' && playerY < 0.8) hit = true;
+                        else if (type === 'barrier_high') {
+                            if (!isRolling || playerY > 0.8) hit = true;
+                        }
+                        else if (type === 'train' && playerY < 3.0) hit = true;
+                        else if (type === 'sand_truck') {
+                            if (playerY < currentGroundY - 0.2) {
+                                hit = true;
+                            }
+                        }
+
+                        if (hit) {
+                            lastHitObstacleName = obs.userData.name || "Mobil Supercar Melaju";
+                            if (hasHoverboard) {
+                                hasHoverboard = false;
+                                hoverboardMesh.visible = false;
+                                document.getElementById('badge-hoverboard').classList.add('hidden');
+                                scene.remove(obs);
+                                obstacles.splice(i, 1);
+                                sounds.playCrash();
+                                continue;
+                            } else {
+                                gameOver();
+                                return;
+                            }
+                        }
+                    }
+
+                    // Recycle Obstacle
+                    if (obs.position.z > 15) {
+                        scene.remove(obs);
+                        obstacles.splice(i, 1);
+                        spawnObstacle(-250);
+                    }
+                }
+
+                // Move & Collectibles Logic (3D Magnet Attraction)
+                for (let i = collectibles.length - 1; i >= 0; i--) {
+                    const item = collectibles[i];
+                    item.position.z += gameSpeed;
+                    item.rotation.y += 0.05;
+
+                    if (hasMagnet && item.userData.type === 'coin') {
+                        const targetPos = playerGroup.position;
+                        const dx = targetPos.x - item.position.x;
+                        const dy = (targetPos.y + 0.8) - item.position.y;
+                        const dz = targetPos.z - item.position.z;
+                        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                        if (dist < 18) {
+                            item.position.x += dx * 0.25;
+                            item.position.y += dy * 0.25;
+                            item.position.z += dz * 0.25;
+                        }
+                    }
+
+                    if (item.position.distanceTo(playerGroup.position) < 1.3) {
+                        if (item.userData.type === 'coin') {
+                            coins++;
+                            document.getElementById('hud-coins').innerText = coins;
+                            sounds.playCoin();
+                        } else if (item.userData.type === 'magnet') {
+                            hasMagnet = true;
+                            magnetTimeLeft = MAX_MAGNET_TIME;
+                            document.getElementById('badge-magnet').classList.remove('hidden');
+                            sounds.playPowerup();
+                        }
+                        scene.remove(item);
+                        collectibles.splice(i, 1);
+                    } else if (item.position.z > 15) {
+                        scene.remove(item);
+                        collectibles.splice(i, 1);
+                    }
+                }
+
+                // Move Scenery
+                sceneryObjects.forEach(s => {
+                    s.position.z += gameSpeed;
+                    if (s.position.z > 30) {
+                        s.position.z -= 450;
+                    }
+                });
+
+                // Update Score & Speed Progression
+                score += 0.2;
+                gameSpeed += 0.00003;
+                document.getElementById('hud-score').innerText = Math.floor(score);
+            }
+
+            // Camera Tracking
+            camera.position.set(playerGroup.position.x * 0.4, playerGroup.position.y + 4.5, playerGroup.position.z + 8.5);
+            camera.lookAt(playerGroup.position.x * 0.2, playerGroup.position.y + 1.2, playerGroup.position.z - 10);
+
+            renderer.render(scene, camera);
+        }
+
+        function startGame() {
+            sounds.init();
+            gameState = 'PLAYING';
+            score = 0;
+            coins = 0;
+            gameSpeed = 0.35;
+            currentLane = 1;
+            targetX = LANES[currentLane];
+            playerGroup.position.set(LANES[currentLane], 0, 0);
+            
+            hasHoverboard = false;
+            hasMagnet = false;
+            hoverboardMesh.visible = false;
+            magnetAura.visible = false;
+
+            document.getElementById('hud-coins').innerText = '0';
+            document.getElementById('hud-score').innerText = '0';
+            document.getElementById('badge-hoverboard').classList.add('hidden');
+            document.getElementById('badge-magnet').classList.add('hidden');
+
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+
+            obstacles.forEach(o => scene.remove(o));
+            collectibles.forEach(c => scene.remove(c));
+            obstacles = [];
+            collectibles = [];
+
+            for (let z = -30; z > -250; z -= 30) {
+                spawnObstacle(z);
+            }
+        }
+
+        function gameOver() {
+            gameState = 'GAMEOVER';
+            sounds.playCrash();
+
+            let isNewHigh = false;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('subway_runner_highscore', highScore.toString());
+                isNewHigh = true;
+            }
+
+            document.getElementById('hud-highscore').innerText = Math.floor(highScore);
+            document.getElementById('final-score').innerText = Math.floor(score);
+            document.getElementById('final-coins').innerText = coins;
+
+            const highBanner = document.getElementById('highscore-banner');
+            if (isNewHigh) highBanner.classList.remove('hidden');
+            else highBanner.classList.add('hidden');
+
+            document.getElementById('screen-gameover').classList.remove('hidden');
+
+            getHokageEvaluation(score, coins, lastHitObstacleName);
+        }
+
+        function goHome() {
+            gameState = 'START';
+
+            obstacles.forEach(o => scene.remove(o));
+            collectibles.forEach(c => scene.remove(c));
+            obstacles = [];
+            collectibles = [];
+
+            currentLane = 1;
+            targetX = LANES[currentLane];
+            playerGroup.position.set(LANES[currentLane], 0, 0);
+            playerY = 0;
+            hoverboardMesh.visible = false;
+            magnetAura.visible = false;
+
+            document.getElementById('hud-coins').innerText = '0';
+            document.getElementById('hud-score').innerText = '0';
+            document.getElementById('badge-hoverboard').classList.add('hidden');
+            document.getElementById('badge-magnet').classList.add('hidden');
+
+            document.getElementById('screen-gameover').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+        }
+
+        // UI Event Listeners
+        document.getElementById('btn-ai-blessing').addEventListener('click', getHokageBlessing);
+        document.getElementById('btn-ai-tts').addEventListener('click', playHokageTTS);
+        document.getElementById('btn-ai-art').addEventListener('click', generateNinjaPoster);
+        
+        document.getElementById('btn-close-art').addEventListener('click', () => {
+            document.getElementById('modal-ai-art').classList.add('hidden');
+        });
+        document.getElementById('btn-close-art-2').addEventListener('click', () => {
+            document.getElementById('modal-ai-art').classList.add('hidden');
+        });
+
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-restart').addEventListener('click', startGame);
+        document.getElementById('btn-home').addEventListener('click', goHome);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('hud-highscore').innerText = Math.floor(highScore);
+
+        animate();
+    </script>
+</body>
+</html>
